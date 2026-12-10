@@ -1,12 +1,5 @@
 # TenantOS Authentication Requirements
 
-> **Module owner:** Rajitha · **Status:** Draft v0.1 (Day 1 – design only, no implementation yet)
-> **Related modules:** Tenant infrastructure (Ajay) · Frontend (Abhishek) · RBAC (Week 2)
-
-This document is the single source of truth for how authentication works in TenantOS. It's written *before* any code on purpose: once the team agrees on these decisions, `User.js`, the hashing logic and the JWT layer become straightforward to build instead of expensive to rewrite.
-
----
-
 ## Table of Contents
 
 1. [Project overview](#1-project-overview)
