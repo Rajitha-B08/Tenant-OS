@@ -1,8 +1,6 @@
-/**
- * auth.validator.js
+/*
  * Input validation for the authentication endpoints.
  * Dependency-free on purpose; can be swapped for express-validator/Zod later.
- *
  * Covers REG-01, REG-02, REG-06 and SEC-04.
  */
 const { sendError } = require('../utils/apiResponse');
@@ -50,4 +48,25 @@ function validateRegister(req, res, next) {
   return next();
 }
 
-module.exports = { validateRegister };
+function validateLogin(req, res, next) {
+  const body = req.body || {};
+  const details = [];
+
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (!email) details.push({ field: 'email', issue: 'required' });
+
+  const password = body.password;
+  if (typeof password !== 'string' || password.length === 0) {
+    details.push({ field: 'password', issue: 'required' });
+  }
+
+  if (details.length > 0) {
+    return sendError(res, 400, 'VALIDATION_ERROR', 'Email and password are required', details);
+  }
+
+  // Deliberately no format/strength checks here: any mismatch is a generic 401 (LOG-06).
+  req.body = { email, password };
+  return next();
+}
+
+module.exports = { validateRegister , validateLogin};
