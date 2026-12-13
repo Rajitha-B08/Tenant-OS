@@ -5,14 +5,10 @@
  * - the password is hashed before it reaches the database (REG-04).
  */
 const User = require('../models/User');
-const { hashPassword } = require('../utils/password');
+const { hashPassword, comparePassword, dummyCompare } = require('../utils/password');
+const { generateToken } = require('../utils/jwt');
 const { sendError } = require('../utils/apiResponse');
 
-/**
- * Read the tenant resolved by Ajay's tenant middleware.
- * ADJUST THIS ONE FUNCTION once his middleware shape is final
- * (e.g. req.tenant._id, req.tenant.id or req.tenantId).
- */
 function getTenantId(req) {
   if (req.tenant) return req.tenant._id || req.tenant.id;
   return req.tenantId;
@@ -59,4 +55,45 @@ async function register(req, res) {
   }
 }
 
-module.exports = { register };
+async function login(req, res) {
+  try {
+    const tenantId = getTenantId(req);
+    if (!tenantId) {
+      return sendError(res, 400, 'TENANT_NOT_RESOLVED', 'Could not determine the tenant for this request');
+    }
+
+    const { email, password } = req.body; // already validated
+
+    // Scoped to the tenant (LOG-02). The hash is opt-in because it is select:false.
+    const user = await User.findOne({ tenantId, email }).select('+password');
+
+    // Same generic answer and similar timing whether the email or the password is wrong (LOG-06).
+    if (!user) {
+      await dummyCompare(password);
+      return sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+    }
+
+    const passwordOk = await comparePassword(password, user.password);
+    if (!passwordOk) {
+      return sendError(res, 401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+    }
+
+    // Only reveal "inactive" once the caller has proven they know the password (LOG-04).
+    if (!user.isActive) {
+      return sendError(res, 403, 'ACCOUNT_INACTIVE', 'This account has been deactivated');
+    }
+
+    const token = generateToken(user); // LOG-05
+
+    return res.status(200).json({
+      message: 'Login successful',
+      token,
+      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+    });
+  } catch (err) {
+    console.error('[auth] login failed:', err.message); // never log the body, password or token
+    return sendError(res, 500, 'INTERNAL_ERROR', 'Something went wrong. Please try again later');
+  }
+}
+
+module.exports = { register , login};
