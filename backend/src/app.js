@@ -1,15 +1,22 @@
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 
+import ApiError from "./utils/ApiError.js";
+import notFound from "./middleware/notFound.middleware.js";
+import errorHandler from "./middleware/error.middleware.js";
+
 const app = express();
 
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
-  : [];
-
+// Security middleware
 app.use(helmet());
+
+// CORS configuration
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map(origin => origin.trim())
+  : [];
 
 app.use(
   cors({
@@ -23,13 +30,16 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "1mb" }));
-app.use(express.urlencoded({ extended: true, limit: "1mb" }));
-
+// Request logging
 if (process.env.NODE_ENV !== "test") {
   app.use(morgan("dev"));
 }
 
+// Body parsing
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+
+// Root route
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
@@ -37,6 +47,7 @@ app.get("/", (req, res) => {
   });
 });
 
+// Health check
 app.get("/api/v1/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -49,28 +60,11 @@ app.get("/api/v1/health", (req, res) => {
   });
 });
 
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: "API route not found",
-  });
-});
+// 404 middleware
+app.use(notFound);
 
-app.use((err, req, res, next) => {
-  console.error("Application error:", err.message);
-
-  if (res.headersSent) {
-    return next(err);
-  }
-
-  const isCorsError = err.message === "Origin not allowed by CORS";
-
-  res.status(isCorsError ? 403 : 500).json({
-    success: false,
-    message: isCorsError
-      ? "Origin not allowed"
-      : "Internal server error",
-  });
-});
+// Centralized error handling
+app.use(errorHandler);
 
 export default app;
+
