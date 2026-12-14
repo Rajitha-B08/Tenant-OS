@@ -1,10 +1,7 @@
-/**
- * jwt.js
- * JWT generation for TenantOS (Day 4). Verification is added on Day 5.
- *
- * - Signed with HS256 using a secret from the environment (JWT-01, SEC-07).
- * - Always expires (JWT-02).
- * - Payload carries identity only: sub, tenantId, role. Never passwords (JWT-05).
+/*
+ * - Signed with HS256 using a secret from the environment .
+ * - Always expires.
+ * - Payload carries identity only: sub, tenantId, role. Never passwords .
  */
 const jwt = require('jsonwebtoken');
 
@@ -37,4 +34,15 @@ function generateToken(user) {
   });
 }
 
-module.exports = { generateToken, ALGORITHM };
+/**
+ * Verify signature and expiry. The algorithm is pinned so tokens using
+ * `alg: none` or a different algorithm are rejected .
+ * Throws jsonwebtoken errors (TokenExpiredError, JsonWebTokenError) on failure.
+ * @param {string} token
+ * @returns {object} decoded payload
+ */
+function verifyToken(token) {
+  return jwt.verify(token, getSecret(), { algorithms: [ALGORITHM] });
+}
+
+module.exports = { generateToken, verifyToken, ALGORITHM };
