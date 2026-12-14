@@ -4,31 +4,44 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 
-import ApiError from "./utils/ApiError.js";
-import notFound from "./middleware/notFound.middleware.js";
-import errorHandler from "./middleware/error.middleware.js";
-
 const app = express();
 
-// Security middleware
-app.use(helmet());
-
-// CORS configuration
+// Allowed frontend origins
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map(origin => origin.trim())
-  : [];
+  : ["http://localhost:5173"];
 
+// CORS configuration
 app.use(
   cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
+    origin: (origin, callback) => {
+
+      // Allow requests without an Origin header (curl, server-to-server)
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      // Allow explicitly configured origins
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      // Allow localhost and tenant subdomains
+      const isLocalhostOrigin =
+        /^http:\/\/([a-z0-9-]+\.)*localhost:5173$/i.test(origin);
+
+      if (isLocalhostOrigin) {
         return callback(null, true);
       }
 
       return callback(new Error("Origin not allowed by CORS"));
     },
+    credentials: true,
   })
 );
+
+// Security middleware
+app.use(helmet());
 
 // Request logging
 if (process.env.NODE_ENV !== "test") {
@@ -47,7 +60,7 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health check
+// Health check route
 app.get("/api/v1/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -60,11 +73,28 @@ app.get("/api/v1/health", (req, res) => {
   });
 });
 
-// 404 middleware
-app.use(notFound);
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Route not found: ${req.originalUrl}`,
+  });
+});
 
-// Centralized error handling
-app.use(errorHandler);
+// Error handler
+app.use((err, req, res, next) => {
+  console.error("Application error:", err.message);
 
+  const isCorsError = err.message === "Origin not allowed by CORS";
+
+  res.status(isCorsError ? 403 : 500).json({
+    success: false,
+    message: isCorsError
+      ? "Origin not allowed"
+      : "Internal server error",
+  });
+});
+
+// IMPORTANT: Export the Express application
 export default app;
 
