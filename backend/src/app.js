@@ -1,10 +1,17 @@
-
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 
+import requestId from "./middleware/requestId.js";
+import notFound from "./middleware/notFound.middleware.js";
+import errorHandler from "./middleware/error.middleware.js";
+import healthRoutes from "./routes/health.routes.js";
+
 const app = express();
+
+// Give every request an ID first, so every log and error can use it
+app.use(requestId);
 
 // Allowed frontend origins
 const allowedOrigins = process.env.CORS_ORIGIN
@@ -43,9 +50,10 @@ app.use(
 // Security middleware
 app.use(helmet());
 
-// Request logging
+// Request logging (includes the request ID)
 if (process.env.NODE_ENV !== "test") {
-  app.use(morgan("dev"));
+  morgan.token("id", (req) => req.id);
+  app.use(morgan(":id :method :url :status :response-time ms"));
 }
 
 // Body parsing
@@ -60,41 +68,12 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health check route
-app.get("/api/v1/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "TenantOS backend is running successfully",
-    data: {
-      service: "tenantos-backend",
-      environment: process.env.NODE_ENV || "development",
-      timestamp: new Date().toISOString(),
-    },
-  });
-});
+// Health and readiness routes (/health, /ready, and /api/v1/health)
+app.use(healthRoutes);
+app.use("/api/v1", healthRoutes);
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route not found: ${req.originalUrl}`,
-  });
-});
+// 404 handler, then the error handler. These must stay last.
+app.use(notFound);
+app.use(errorHandler);
 
-// Error handler
-app.use((err, req, res, next) => {
-  console.error("Application error:", err.message);
-
-  const isCorsError = err.message === "Origin not allowed by CORS";
-
-  res.status(isCorsError ? 403 : 500).json({
-    success: false,
-    message: isCorsError
-      ? "Origin not allowed"
-      : "Internal server error",
-  });
-});
-
-// IMPORTANT: Export the Express application
 export default app;
-
