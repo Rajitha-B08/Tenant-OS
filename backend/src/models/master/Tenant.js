@@ -96,4 +96,3 @@ tenantSchema.methods.isOperational = function () {
 };
 
 export { tenantSchema };
-
