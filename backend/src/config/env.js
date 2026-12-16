@@ -27,10 +27,29 @@ if (
 const CORS_ORIGIN =
   process.env.CORS_ORIGIN || "http://localhost:3000";
 
+// Master registry database. Required in production, local default elsewhere.
+const MASTER_MONGODB_URI =
+  process.env.MASTER_MONGODB_URI ||
+  (NODE_ENV === "production"
+    ? ""
+    : "mongodb://127.0.0.1:27017/tenantos_master");
+
+if (!MASTER_MONGODB_URI) {
+  throw new Error("MASTER_MONGODB_URI is required in production");
+}
+
+// The URI is not printed in the error because it can contain a password
+if (!/^mongodb(\+srv)?:\/\//.test(MASTER_MONGODB_URI)) {
+  throw new Error(
+    "MASTER_MONGODB_URI must start with mongodb:// or mongodb+srv://"
+  );
+}
+
 export const config = Object.freeze({
   nodeEnv: NODE_ENV,
   port: PORT,
   corsOrigin: CORS_ORIGIN,
+  masterMongoUri: MASTER_MONGODB_URI,
   isProduction: NODE_ENV === "production",
   isDevelopment: NODE_ENV === "development",
   isTest: NODE_ENV === "test"

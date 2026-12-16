@@ -95,6 +95,5 @@ tenantSchema.methods.isOperational = function () {
   return this.status === "active";
 };
 
-const Tenant = mongoose.models.Tenant || mongoose.model("Tenant", tenantSchema);
+export { tenantSchema };
 
-export default Tenant;
