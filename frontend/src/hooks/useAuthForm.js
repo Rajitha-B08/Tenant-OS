@@ -34,6 +34,7 @@ export default function useAuthForm({ initialValues, validators, onSubmit }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    const formElement = event.currentTarget;
 
     const nextErrors = {};
     const allTouched = {};
@@ -46,7 +47,7 @@ export default function useAuthForm({ initialValues, validators, onSubmit }) {
 
     const firstInvalid = Object.keys(nextErrors).find((field) => nextErrors[field]);
     if (firstInvalid) {
-      event.target.elements[firstInvalid]?.focus();
+      formElement.elements[firstInvalid]?.focus();
       return;
     }
 
@@ -55,7 +56,14 @@ export default function useAuthForm({ initialValues, validators, onSubmit }) {
     try {
       await onSubmit(values);
     } catch (err) {
-      setSubmitError(err?.message || 'Something went wrong. Try again.');
+      if (err?.fieldErrors) {
+        // The server rejected specific fields (e.g. email already registered).
+        setErrors((prev) => ({ ...prev, ...err.fieldErrors }));
+        const firstField = Object.keys(err.fieldErrors)[0];
+        formElement.elements[firstField]?.focus();
+      } else {
+        setSubmitError(err?.message || 'Something went wrong. Try again.');
+      }
     } finally {
       setIsSubmitting(false);
     }
