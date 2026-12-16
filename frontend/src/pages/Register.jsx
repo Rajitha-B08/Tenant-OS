@@ -1,19 +1,31 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
 import FormField from '../components/auth/FormField';
+import useAuth from '../hooks/useAuth';
 import useAuthForm from '../hooks/useAuthForm';
 import { registerValidators, PASSWORD_MIN_LENGTH } from '../utils/authValidation';
+import { toFormError } from '../utils/authErrors';
+import { DEFAULT_REDIRECT } from '../utils/authConfig';
 
 export default function Register() {
+  const { status, register } = useAuth();
+  const navigate = useNavigate();
+
   const form = useAuthForm({
     initialValues: { name: '', email: '', password: '', confirmPassword: '' },
     validators: registerValidators,
-    onSubmit: async () => {
-      // Day 7: const { name, email, password } = values;  // never send confirmPassword
-      //        await authService.register({ name, email, password });
-      console.info('Registration form is valid. API connection comes on Day 7.');
+    onSubmit: async ({ name, email, password }) => {
+      // confirmPassword is a UI-only check and is never sent.
+      try {
+        await register({ name, email, password });
+      } catch (err) {
+        throw toFormError(err);
+      }
+      navigate('/login', { replace: true, state: { registered: true } });
     },
   });
+
+  if (status === 'authenticated') return <Navigate to={DEFAULT_REDIRECT} replace />;
 
   return (
     <AuthLayout

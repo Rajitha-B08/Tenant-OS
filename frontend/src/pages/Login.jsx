@@ -1,18 +1,36 @@
-import { Link } from 'react-router-dom';
+/**
+ * Login.jsx
+ * Day 7: connected to POST /api/auth/login through AuthProvider.
+ * After a successful login the user is sent to the page they came from,
+ * or to DEFAULT_REDIRECT.
+ */
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import AuthLayout from '../components/auth/AuthLayout';
 import FormField from '../components/auth/FormField';
+import useAuth from '../hooks/useAuth';
 import useAuthForm from '../hooks/useAuthForm';
 import { loginValidators } from '../utils/authValidation';
+import { toFormError } from '../utils/authErrors';
+import { DEFAULT_REDIRECT } from '../utils/authConfig';
 
 export default function Login() {
+  const { status, login } = useAuth();
+  const location = useLocation();
+  const redirectTo = location.state?.from?.pathname || DEFAULT_REDIRECT;
+
   const form = useAuthForm({
     initialValues: { email: '', password: '' },
     validators: loginValidators,
-    onSubmit: async () => {
-      // Day 7: const { token, user } = await authService.login(values);
-      console.info('Login form is valid. API connection comes on Day 7.');
+    onSubmit: async (values) => {
+      try {
+        await login(values); // status becomes 'authenticated' and the redirect below kicks in
+      } catch (err) {
+        throw toFormError(err);
+      }
     },
   });
+
+  if (status === 'authenticated') return <Navigate to={redirectTo} replace />;
 
   return (
     <AuthLayout
@@ -25,6 +43,11 @@ export default function Login() {
       }
     >
       <form className="auth-form" onSubmit={form.handleSubmit} noValidate>
+        {location.state?.registered && !form.submitError && (
+          <p className="auth-notice" role="status">
+            Account created. Log in to continue.
+          </p>
+        )}
         {form.submitError && (
           <p className="auth-alert" role="alert">
             {form.submitError}

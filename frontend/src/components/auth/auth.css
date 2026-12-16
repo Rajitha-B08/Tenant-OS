@@ -112,3 +112,13 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-submit { transition: none; }
 }
+
+.auth-notice {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 0.925rem;
+  color: #14532d;
+  background: #eaf6ee;
+  border: 1px solid #bfe3cc;
+  border-radius: 8px;
+}
