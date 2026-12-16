@@ -1,0 +1,68 @@
+import { NavLink } from "react-router-dom";
+import styled from "styled-components";
+
+const navItems = [
+  { label: "Dashboard", to: "/", end: true },
+  { label: "Employees", to: "/employees" },
+  { label: "Settings", to: "/settings" },
+];
+
+const Aside = styled.aside`
+  width: 240px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: #111827;
+  color: #ffffff;
+`;
+
+const Brand = styled.div`
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 24px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  border-bottom: 1px solid #1f2937;
+`;
+
+const Nav = styled.nav`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px;
+`;
+
+const NavItem = styled(NavLink)`
+  color: #d1d5db;
+  text-decoration: none;
+  padding: 10px 12px;
+  border-radius: 6px;
+
+  &:hover {
+    background: #1f2937;
+    color: #ffffff;
+  }
+
+  &.active {
+    background: #2563eb;
+    color: #ffffff;
+  }
+`;
+
+function Sidebar() {
+  return (
+    <Aside>
+      <Brand>TenantOS</Brand>
+      <Nav>
+        {navItems.map((item) => (
+          <NavItem key={item.to} to={item.to} end={item.end}>
+            {item.label}
+          </NavItem>
+        ))}
+      </Nav>
+    </Aside>
+  );
+}
+
+export default Sidebar;
