@@ -14,8 +14,6 @@
 10. [Acceptance criteria](#10-acceptance-criteria)
 11. [Open decisions](#11-open-decisions)
 
----
-
 ## 1. Project overview
 
 TenantOS is a **multi-tenant SaaS platform**. Several companies (say, ABC Technologies, XYZ Solutions and PQR Systems) share the same application, but each company must behave as if it has the platform entirely to itself.
@@ -48,7 +46,7 @@ The auth module must:
 | `email` | String | yes | Lower-cased and trimmed before save |
 | `password` | String | yes | **Hash only.** Excluded from queries by default (`select: false`) |
 | `tenantId` | ObjectId | yes | Reference to the tenant; set by the server, never by the client |
-| `role` | String / ObjectId | yes | Placeholder until the RBAC module defines roles; defaults to the lowest-privilege role |
+| `role` | String / ObjectId | yes | Placeholder until the RBAC module defines roles; defaults to `Viewer` (lowest privilege) |
 | `isActive` | Boolean | yes | Defaults to `true`; `false` blocks login |
 | `createdAt` | Date | auto | Mongoose `timestamps` |
 | `updatedAt` | Date | auto | Mongoose `timestamps` |
@@ -69,21 +67,9 @@ This means `john@example.com` could exist in two different companies. Whether we
 
 **`role` is deliberately loose for now.** The RBAC module is a Week 2 deliverable. Until then, the field exists so the schema doesn't need a migration later, and new users get the lowest-privilege default.
 
-### 3.3 Sketch (design reference, not final code)
+### 3.3 Implementation reference
 
-```js
-const userSchema = new mongoose.Schema(
-  {
-    name:     { type: String, required: true, trim: true },
-    email:    { type: String, required: true, lowercase: true, trim: true },
-    password: { type: String, required: true, select: false },
-    tenantId: { type: mongoose.Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
-    role:     { type: String, required: true, default: 'Employee' }, // replaced by RBAC later
-    isActive: { type: Boolean, default: true },
-  },
-  { timestamps: true }
-);
-```
+The schema above is implemented in `backend/src/models/User.js` (Day 2). Password hashing lives in `backend/src/utils/password.js` and exposes `hashPassword`, `comparePassword` and `dummyCompare`.
 
 ## 4. Registration requirements
 
@@ -115,7 +101,7 @@ flowchart TD
 
 ### 4.3 Password rules (proposed)
 
-- Minimum 8 characters (12 recommended), maximum 128 to avoid hashing-based denial of service.
+- Minimum 8 characters (12 recommended). Maximum 72 bytes, because bcrypt ignores anything beyond that (also limits hashing-based denial of service).
 - Reject extremely common passwords where practical.
 - Do not silently trim or alter the password.
 
@@ -182,13 +168,27 @@ After login, the backend hands the client a signed token. On every later request
 | JWT-04 | The `tenantId` inside the token must match the tenant resolved for the current request; mismatches are rejected. |
 | JWT-05 | The payload must never contain passwords, hashes or other sensitive data. |
 | JWT-06 | The signing algorithm must be pinned explicitly on verify (e.g. `HS256`) so `alg: none` or algorithm-swap tricks are rejected. |
+| JWT-07 | Tokens must carry an issuer (`tenantos`) that is checked on verify. |
+| JWT-08 | A token whose `sub` or `tenantId` is missing or malformed must be rejected. |
 
-### 6.3 Roadmap
+### 6.3 Tenant binding (Day 8)
+
+A token is only valid for the tenant that issued it:
+
+1. The token carries `tenantId`; the request's tenant is resolved separately by the tenant middleware (hostname-based).
+2. The two must be identical, otherwise the request is rejected with `403 TENANT_MISMATCH` and a `[security]` log entry is written.
+3. The user is then loaded **from that tenant's data only**:
+   - `TENANT_DB_MODE=shared`: one database, every query scoped by `tenantId`.
+   - `TENANT_DB_MODE=per-tenant`: the `User` model is bound to the tenant's own database connection.
+4. The system fails closed: in per-tenant mode a missing tenant connection is an error, never a fallback to another database.
+
+### 6.4 Roadmap
 
 | Day | Work |
 | --- | --- |
 | Day 4 | JWT generation |
 | Day 5 | JWT verification middleware |
+| Day 8 | Tenant-bound JWT validation |
 
 ## 7. API endpoint specifications
 
@@ -223,7 +223,7 @@ Base path: `/api/auth`
     "id": "665f1c2e9b1e8a0012a4c111",
     "name": "John",
     "email": "john@example.com",
-    "role": "Employee",
+    "role": "Viewer",
     "tenantId": "665f1b0a9b1e8a0012a4c001",
     "isActive": true,
     "createdAt": "2026-12-10T08:30:00.000Z"
@@ -261,7 +261,7 @@ Base path: `/api/auth`
     "id": "665f1c2e9b1e8a0012a4c111",
     "name": "John",
     "email": "john@example.com",
-    "role": "Employee"
+    "role": "Viewer"
   }
 }
 ```
@@ -287,7 +287,7 @@ Base path: `/api/auth`
     "id": "665f1c2e9b1e8a0012a4c111",
     "name": "John",
     "email": "john@example.com",
-    "role": "Employee",
+    "role": "Viewer",
     "tenantId": "665f1b0a9b1e8a0012a4c001"
   }
 }
@@ -344,13 +344,13 @@ All errors should share one predictable shape so the frontend can handle them ge
 
 This design is "done" when:
 
-- The User schema fields and indexes are agreed with the team.
-- Registration and login workflows are documented and match the requirement IDs above.
-- JWT claims, expiry and verification rules are defined.
-- All three endpoints have documented request, success and error shapes.
-- Security requirements SEC-01 to SEC-10 are reviewed.
-- The open decisions below are answered by Ajay and Abhishek.
-- This file is committed to `docs/authentication-requirements.md`.
+- [ ] The User schema fields and indexes are agreed with the team.
+- [ ] Registration and login workflows are documented and match the requirement IDs above.
+- [ ] JWT claims, expiry and verification rules are defined.
+- [ ] All three endpoints have documented request, success and error shapes.
+- [ ] Security requirements SEC-01 to SEC-10 are reviewed.
+- [ ] The open decisions below are answered by Ajay and Abhishek.
+- [ ] This file is committed to `docs/authentication-requirements.md`.
 
 ## 11. Open decisions
 
@@ -363,8 +363,6 @@ These need a conversation before implementation starts, because each one changes
 | 3 | What request/response formats does the frontend expect for register and login? | Abhishek | Locks the contract so the UI and API don't drift. |
 | 4 | Is registration **open** or **invite-only**? | Team | Decides who may call `/register` and who can create admins. |
 | 5 | Can the same email exist in multiple tenants? | Team | Affects the unique index and the login lookup. |
-
----
 
 ### Document history
 
