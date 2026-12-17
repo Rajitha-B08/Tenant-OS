@@ -1,14 +1,11 @@
-/*
- * Usage:  router.get('/something', authenticate, handler)
- * On success it sets req.user = { id, name, email, role, tenantId }.
- */
 const mongoose = require('mongoose');
-const User = require('../models/User');
 const { verifyToken } = require('../utils/jwt');
 const { getTenantId } = require('../utils/tenant');
+const { getUserModel } = require('../utils/tenantModels');
 const { sendError } = require('../utils/apiResponse');
 
 const TOKEN_ERRORS = ['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'];
+const invalidToken = (res) => sendError(res, 401, 'INVALID_TOKEN', 'Invalid authentication token');
 
 async function authenticate(req, res, next) {
   try {
@@ -18,7 +15,7 @@ async function authenticate(req, res, next) {
       return sendError(res, 401, 'AUTH_REQUIRED', 'Authentication required');
     }
 
-    // 2. Verify signature + expiry (algorithm pinned inside verifyToken)
+    // 2. Verify signature, expiry, algorithm and issuer (all pinned inside verifyToken)
     let payload;
     try {
       payload = verifyToken(token);
@@ -26,34 +23,39 @@ async function authenticate(req, res, next) {
       if (err.name === 'TokenExpiredError') {
         return sendError(res, 401, 'TOKEN_EXPIRED', 'Session expired, please log in again');
       }
-      if (TOKEN_ERRORS.includes(err.name)) {
-        return sendError(res, 401, 'INVALID_TOKEN', 'Invalid authentication token');
-      }
+      if (TOKEN_ERRORS.includes(err.name)) return invalidToken(res);
       throw err; // e.g. missing JWT_SECRET -> handled below as a 500
     }
 
-    // 3. The token's tenant must match the tenant resolved for THIS request (JWT-04, SEC-06)
+    // 3. A tenant-bound token must carry a well-formed user and tenant 
+    if (!mongoose.isValidObjectId(payload.sub) || !mongoose.isValidObjectId(payload.tenantId)) {
+      return invalidToken(res);
+    }
+
+    // 4. The token's tenant must match the tenant resolved for THIS request 
     const requestTenantId = getTenantId(req);
     if (!requestTenantId) {
       return sendError(res, 400, 'TENANT_NOT_RESOLVED', 'Could not determine the tenant for this request');
     }
     if (String(requestTenantId) !== String(payload.tenantId)) {
+      // Worth watching: a valid token used against another company's address.
+      console.warn('[security] tenant mismatch', {
+        userId: payload.sub,
+        tokenTenantId: payload.tenantId,
+        requestTenantId: String(requestTenantId),
+      });
       return sendError(res, 403, 'TENANT_MISMATCH', 'This token does not belong to this tenant');
     }
 
-    // 4. Load the user fresh from the DB, scoped to the tenant
-    if (!mongoose.isValidObjectId(payload.sub)) {
-      return sendError(res, 401, 'INVALID_TOKEN', 'Invalid authentication token');
-    }
+    // 5. Load the user from the tenant's own data, scoped by tenantId
+    const User = getUserModel(req);
     const user = await User.findOne({ _id: payload.sub, tenantId: payload.tenantId });
-    if (!user) {
-      return sendError(res, 401, 'INVALID_TOKEN', 'Invalid authentication token');
-    }
+    if (!user) return invalidToken(res);
     if (!user.isActive) {
       return sendError(res, 403, 'ACCOUNT_INACTIVE', 'This account has been deactivated');
     }
 
-    // 5. Expose a safe identity for downstream handlers (role is read from the DB, not the token)
+    // 6. Expose a safe identity for downstream handlers (role comes from the DB, not the token)
     req.user = {
       id: user._id,
       name: user.name,
