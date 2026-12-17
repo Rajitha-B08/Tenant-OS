@@ -1,7 +1,33 @@
 import mongoose from "mongoose";
+import { randomBytes } from "node:crypto";
+import {
+  SLUG_MIN_LENGTH,
+  SLUG_MAX_LENGTH,
+  SLUG_PATTERN,
+  RESERVED_SLUGS,
+  TENANT_STATUSES,
+  TENANT_PLANS,
+  TENANT_ID_PATTERN,
+  DATABASE_NAME_PATTERN,
+} from "../../constants/tenant.constants.js";
+
+// Opaque ID that never changes. It is what signed tokens will carry later.
+const generateTenantId = () => `tn_${randomBytes(12).toString("hex")}`;
+
+// The database name is always derived from the tenant ID on the server,
+// never from the slug or anything a client sends.
+const databaseNameFor = (tenantId) => `tenant_${tenantId.slice(3)}`;
 
 const tenantSchema = new mongoose.Schema(
   {
+    tenantId: {
+      type: String,
+      required: [true, "Tenant ID is required"],
+      unique: true,
+      immutable: true,
+      default: generateTenantId,
+      match: [TENANT_ID_PATTERN, "Invalid tenant ID format"],
+    },
     name: {
       type: String,
       required: [true, "Tenant name is required"],
@@ -15,26 +41,34 @@ const tenantSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      match: [
-        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-        "Slug must contain only lowercase letters, numbers, and hyphens",
+      minlength: [
+        SLUG_MIN_LENGTH,
+        `Slug must be at least ${SLUG_MIN_LENGTH} characters`,
       ],
+      maxlength: [
+        SLUG_MAX_LENGTH,
+        `Slug cannot exceed ${SLUG_MAX_LENGTH} characters`,
+      ],
+      match: [
+        SLUG_PATTERN,
+        "Slug must contain only lowercase letters, numbers, and single hyphens",
+      ],
+      validate: {
+        validator: (value) => !RESERVED_SLUGS.includes(value),
+        message: "This slug is reserved",
+      },
     },
-    domain: {
+    databaseName: {
       type: String,
+      required: [true, "Tenant database name is required"],
       unique: true,
-      sparse: true,
-      lowercase: true,
-      trim: true,
-      match: [
-        /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/,
-        "Please provide a valid domain name",
-      ],
+      immutable: true,
+      match: [DATABASE_NAME_PATTERN, "Invalid database name format"],
     },
     status: {
       type: String,
       enum: {
-        values: ["provisioning", "active", "suspended", "archived"],
+        values: TENANT_STATUSES,
         message: "{VALUE} is not a valid tenant status",
       },
       default: "provisioning",
@@ -42,25 +76,11 @@ const tenantSchema = new mongoose.Schema(
     },
     plan: {
       type: String,
-      enum: ["free", "starter", "pro", "enterprise"],
+      enum: {
+        values: TENANT_PLANS,
+        message: "{VALUE} is not a valid plan",
+      },
       default: "free",
-    },
-    dbConfig: {
-      dbName: {
-        type: String,
-        required: [true, "Tenant database name is required"],
-        unique: true,
-        trim: true,
-        match: [
-          /^[a-zA-Z0-9_-]+$/,
-          "Database name can only contain letters, numbers, underscores, and hyphens",
-        ],
-      },
-      uri: {
-        type: String,
-        default: null,
-        select: false,
-      },
     },
     contactEmail: {
       type: String,
@@ -69,25 +89,27 @@ const tenantSchema = new mongoose.Schema(
       trim: true,
       match: [/^\S+@\S+\.\S+$/, "Please provide a valid email address"],
     },
-    metadata: {
-      type: Map,
-      of: String,
-      default: {},
-    },
   },
   {
     timestamps: true,
     collection: "tenants",
+    toJSON: {
+      // Internal details never leave the API
+      transform(doc, ret) {
+        delete ret._id;
+        delete ret.__v;
+        delete ret.databaseName;
+        return ret;
+      },
+    },
   }
 );
 
+// For a new tenant the database name is always overwritten from the tenant ID,
+// so a value supplied by a client is thrown away.
 tenantSchema.pre("validate", function () {
-  if (this.slug && (!this.dbConfig || !this.dbConfig.dbName)) {
-    const sanitizedSlug = this.slug.replace(/-/g, "_");
-    this.dbConfig = {
-      ...this.dbConfig,
-      dbName: `tenant_${sanitizedSlug}`,
-    };
+  if (this.isNew && this.tenantId) {
+    this.databaseName = databaseNameFor(this.tenantId);
   }
 });
 

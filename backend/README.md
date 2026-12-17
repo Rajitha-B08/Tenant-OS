@@ -7,3 +7,11 @@
 - Errors use one format: `{ "success": false, "error": { "code", "message" }, "requestId" }`.
 - Dependencies register a check with `registerReadinessCheck(name, fn)` from `src/services/health.service.js`.
 - Run tests with `npm test`.
+
+## Tenant registry (master database)
+
+- Each tenant has an immutable `tenantId` (`tn_` + 24 hex characters) and a unique `slug` (the subdomain).
+- The tenant database name is generated on the server from `tenantId`. Clients can never choose it.
+- Statuses: `provisioning`, `active`, `suspended`, `deleting`, `deleted`.
+- Slugs: 3 to 63 characters, lowercase letters, numbers and single hyphens, with reserved names such as `www` and `api` blocked.
+- Request input is checked with `src/validators/tenant.validator.js`, which rejects unknown fields.
