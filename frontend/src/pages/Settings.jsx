@@ -1,8 +1,14 @@
+import Card from "../components/ui/Card.jsx";
+import PageHeader from "../components/ui/PageHeader.jsx";
+
 function Settings() {
   return (
     <div>
-      <h1>Settings</h1>
-      <p>Tenant profile and settings will be built here.</p>
+      <PageHeader
+        title="Settings"
+        description="Tenant profile and branding."
+      />
+      <Card>Tenant profile and settings will be built here.</Card>
     </div>
   );
 }
