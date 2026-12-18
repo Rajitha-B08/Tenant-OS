@@ -65,7 +65,7 @@ This means `john@example.com` could exist in two different companies. Whether we
 
 **`tenantId` is never trusted from the request body.** Allowing a client to send their own `tenantId` is how cross-tenant account creation happens. The value comes from the tenant middleware.
 
-**`role` is deliberately loose for now.** The RBAC module is a Week 2 deliverable. Until then, the field exists so the schema doesn't need a migration later, and new users get the lowest-privilege default.
+**`role` is deliberately loose for now.** The RBAC module is a Week 2 deliverable. Until then, the field exists so the schema doesn't need a migration later, and new users get the lowest-privilege default. The planned replacement (`roleId` referencing a tenant-scoped `Role`) is designed in [rbac-design.md](./rbac-design.md).
 
 ### 3.3 Implementation reference
 
@@ -105,7 +105,6 @@ flowchart TD
 - Reject extremely common passwords where practical.
 - Do not silently trim or alter the password.
 
-> ⚠️ **Open architectural question:** do companies allow *open* employee self-registration, or is it *invite-only* via an administrator? This changes who may call `/register`. See [Open decisions](#11-open-decisions).
 
 ## 5. Login requirements
 
