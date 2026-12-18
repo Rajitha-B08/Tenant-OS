@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import useSubdomain from "../hooks/useSubdomain.js";
+import useTenant from "../hooks/useTenant.js";
 
 const Bar = styled.header`
   display: flex;
@@ -26,7 +26,7 @@ const TenantBadge = styled.span`
 `;
 
 function Topbar() {
-  const tenant = useSubdomain();
+  const { tenant } = useTenant();
 
   return (
     <Bar>

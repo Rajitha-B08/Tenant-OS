@@ -1,10 +1,10 @@
 import PageHeader from "../components/ui/PageHeader.jsx";
 import StatCard from "../components/ui/StatCard.jsx";
 import StatGrid from "../components/ui/StatGrid.jsx";
-import useSubdomain from "../hooks/useSubdomain.js";
+import useTenant from "../hooks/useTenant.js";
 
 function Home() {
-  const tenant = useSubdomain();
+  const { tenant } = useTenant();
 
   return (
     <div>
