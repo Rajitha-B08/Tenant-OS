@@ -1,4 +1,4 @@
-const BASE_DOMAIN = (import.meta.env.VITE_BASE_DOMAIN || "localhost").toLowerCase();
+export const BASE_DOMAIN = (import.meta.env.VITE_BASE_DOMAIN || "localhost").toLowerCase();
 
 // Subdomains that belong to the platform itself, not to a tenant
 const RESERVED_SUBDOMAINS = ["www", "app", "admin", "api"];
@@ -22,4 +22,8 @@ export function getSubdomain(hostname) {
   if (!TENANT_PATTERN.test(subdomain)) return null;
 
   return subdomain;
+}
+
+export function isValidTenantName(name) {
+  return TENANT_PATTERN.test(name) && !RESERVED_SUBDOMAINS.includes(name);
 }
