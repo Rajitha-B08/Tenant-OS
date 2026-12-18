@@ -15,3 +15,12 @@
 - Statuses: `provisioning`, `active`, `suspended`, `deleting`, `deleted`.
 - Slugs: 3 to 63 characters, lowercase letters, numbers and single hyphens, with reserved names such as `www` and `api` blocked.
 - Request input is checked with `src/validators/tenant.validator.js`, which rejects unknown fields.
+
+## Tenant registry service
+
+`src/services/tenantRegistry.service.js` is the only place that reads and writes the tenant registry.
+
+- `createTenant(input)` validates input and returns a new `provisioning` tenant. A taken slug gives `409 TENANT_SLUG_TAKEN`.
+- `findTenantBySlug(slug)` and `findTenantByTenantId(id)` return a tenant or `null`.
+- `resolveTenantBySlug(slug)` returns only an `active` tenant: suspended gives 403, provisioning gives 503, and unknown, deleting or deleted gives 404.
+- `updateTenantStatus(tenantId, status)` follows `provisioning -> active <-> suspended -> deleting -> deleted`. Invalid moves give `409 INVALID_STATUS_TRANSITION`.
