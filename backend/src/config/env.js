@@ -53,12 +53,33 @@ if (PLATFORM_ADMIN_KEY && PLATFORM_ADMIN_KEY.length < 32) {
   throw new Error("PLATFORM_ADMIN_KEY must be at least 32 characters long");
 }
 
+// Secret used to sign login tokens. There is no default value on purpose:
+// it is required in production, and must be long enough wherever it is set.
+const JWT_SECRET = process.env.JWT_SECRET || "";
+
+if (NODE_ENV === "production" && !JWT_SECRET) {
+  throw new Error("JWT_SECRET is required in production");
+}
+
+if (JWT_SECRET && JWT_SECRET.length < 32) {
+  throw new Error("JWT_SECRET must be at least 32 characters long");
+}
+
+// How long a login token stays valid, for example 15m, 1h or 7d
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "15m";
+
+if (!/^\d+[smhd]$/.test(JWT_EXPIRES_IN)) {
+  throw new Error("JWT_EXPIRES_IN must look like 15m, 1h or 7d");
+}
+
 export const config = Object.freeze({
   nodeEnv: NODE_ENV,
   port: PORT,
   corsOrigin: CORS_ORIGIN,
   masterMongoUri: MASTER_MONGODB_URI,
   platformAdminKey: PLATFORM_ADMIN_KEY,
+  jwtSecret: JWT_SECRET,
+  jwtExpiresIn: JWT_EXPIRES_IN,
   isProduction: NODE_ENV === "production",
   isDevelopment: NODE_ENV === "development",
   isTest: NODE_ENV === "test"

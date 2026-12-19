@@ -33,3 +33,20 @@
 - Sending the same request again (same slug and contact email) returns the existing tenant instead of creating another.
 - If a step fails the response is `503 TENANT_PROVISIONING_FAILED`, the tenant stays `provisioning`, and the request can be repeated.
 - Lifecycle events are stored in the `tenantEvents` collection in the master database.
+
+## Tenant identification (X-Tenant)
+
+The frontend reads the subdomain (`acme.localhost:5173` -> `acme`) and sends it as `X-Tenant: acme` on every tenant-level API call.
+
+- `resolveTenant` (`src/middleware/tenantResolver.js`) validates the value, looks the tenant up by slug and sets a read-only `req.tenant`. Missing or malformed header: 400. Unknown tenant: 404. Suspended: 403. Still provisioning: 503.
+- Needs `X-Tenant`: everything under `/api/v1/auth/...` and `GET /api/v1/tenants/current`.
+- Does not need `X-Tenant`: `/`, `/health`, `/ready`, `/api/v1/health` and `POST /api/v1/tenants` (platform key).
+- The header only chooses the tenant. Login tokens must carry the tenant ID and be checked against `req.tenant`.
+
+## CORS
+
+Allowed origins: those in `CORS_ORIGIN`, plus `http://localhost:5173` and any `*.localhost:5173` subdomain. Allowed request headers: `Content-Type`, `Authorization`, `X-Tenant`. Credentials are enabled.
+
+## Auth routes
+
+Auth routes are mounted at `/api/v1/auth`, behind `resolveTenant`.

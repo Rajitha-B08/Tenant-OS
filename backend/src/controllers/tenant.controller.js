@@ -17,3 +17,16 @@ export const createTenantHandler = async (req, res, next) => {
     next(error);
   }
 };
+
+// GET /api/v1/tenants/current
+// Tells the frontend which tenant the X-Tenant header resolved to.
+// Only fields that are safe to show on a login page are returned.
+export const getCurrentTenantHandler = (req, res) => {
+  const { slug, name, status } = req.tenant;
+
+  res.status(200).json({
+    success: true,
+    data: { slug, name, status },
+    requestId: req.id || null,
+  });
+};

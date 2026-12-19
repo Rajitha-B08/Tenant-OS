@@ -19,7 +19,8 @@ const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map(origin => origin.trim())
   : ["http://localhost:5173"];
 
-// CORS configuration
+// CORS configuration. It runs before the tenant middleware, so browser
+// preflight (OPTIONS) requests, which carry no X-Tenant header, are answered here.
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -34,7 +35,7 @@ app.use(
         return callback(null, true);
       }
 
-      // Allow localhost and tenant subdomains
+      // Allow localhost and tenant subdomains, for example http://acme.localhost:5173
       const isLocalhostOrigin =
         /^http:\/\/([a-z0-9-]+\.)*localhost:5173$/i.test(origin);
 
@@ -45,6 +46,9 @@ app.use(
       return callback(new Error("Origin not allowed by CORS"));
     },
     credentials: true,
+    methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Tenant"],
+    exposedHeaders: ["X-Request-Id"],
   })
 );
 
@@ -69,9 +73,11 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health and readiness routes (/health, /ready, and /api/v1/health)
+// Public routes: they never need X-Tenant
 app.use(healthRoutes);
 app.use("/api/v1", healthRoutes);
+
+// Tenant routes (the platform route inside needs a platform key, not X-Tenant)
 app.use("/api/v1/tenants", tenantRoutes);
 
 // 404 handler, then the error handler. These must stay last.
