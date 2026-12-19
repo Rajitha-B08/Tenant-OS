@@ -7,6 +7,7 @@ import requestId from "./middleware/requestId.js";
 import notFound from "./middleware/notFound.middleware.js";
 import errorHandler from "./middleware/error.middleware.js";
 import healthRoutes from "./routes/health.routes.js";
+import tenantRoutes from "./routes/tenant.routes.js";
 
 const app = express();
 
@@ -71,6 +72,7 @@ app.get("/", (req, res) => {
 // Health and readiness routes (/health, /ready, and /api/v1/health)
 app.use(healthRoutes);
 app.use("/api/v1", healthRoutes);
+app.use("/api/v1/tenants", tenantRoutes);
 
 // 404 handler, then the error handler. These must stay last.
 app.use(notFound);

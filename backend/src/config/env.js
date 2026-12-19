@@ -45,11 +45,20 @@ if (!/^mongodb(\+srv)?:\/\//.test(MASTER_MONGODB_URI)) {
   );
 }
 
+// Key for platform-level actions such as creating tenants.
+// Empty means those endpoints stay switched off. The key itself is never printed.
+const PLATFORM_ADMIN_KEY = process.env.PLATFORM_ADMIN_KEY || "";
+
+if (PLATFORM_ADMIN_KEY && PLATFORM_ADMIN_KEY.length < 32) {
+  throw new Error("PLATFORM_ADMIN_KEY must be at least 32 characters long");
+}
+
 export const config = Object.freeze({
   nodeEnv: NODE_ENV,
   port: PORT,
   corsOrigin: CORS_ORIGIN,
   masterMongoUri: MASTER_MONGODB_URI,
+  platformAdminKey: PLATFORM_ADMIN_KEY,
   isProduction: NODE_ENV === "production",
   isDevelopment: NODE_ENV === "development",
   isTest: NODE_ENV === "test"

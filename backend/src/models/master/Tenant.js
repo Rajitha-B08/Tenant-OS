@@ -89,6 +89,17 @@ const tenantSchema = new mongoose.Schema(
       trim: true,
       match: [/^\S+@\S+\.\S+$/, "Please provide a valid email address"],
     },
+    // Progress of the provisioning workflow. Internal only: never sent to clients.
+    // A failure stores the step name and a short code, never the error text.
+    provisioning: {
+      attempts: { type: Number, default: 0 },
+      lastAttemptAt: { type: Date },
+      lastFailure: {
+        step: { type: String },
+        code: { type: String },
+        at: { type: Date },
+      },
+    },
   },
   {
     timestamps: true,
@@ -99,6 +110,7 @@ const tenantSchema = new mongoose.Schema(
         delete ret._id;
         delete ret.__v;
         delete ret.databaseName;
+        delete ret.provisioning;
         return ret;
       },
     },

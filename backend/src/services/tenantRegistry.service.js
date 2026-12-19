@@ -14,6 +14,7 @@ export class RegistryError extends Error {
     this.name = "RegistryError";
     this.statusCode = statusCode;
     this.code = code;
+    this.expose = true;
     if (details) this.details = details;
   }
 }

@@ -6,7 +6,10 @@ const DEFAULT_CODES = {
   409: "CONFLICT",
   413: "PAYLOAD_TOO_LARGE",
   429: "TOO_MANY_REQUESTS",
+  503: "SERVICE_UNAVAILABLE",
 };
+
+const isCode = (value) => typeof value === "string" && /^[A-Z_]+$/.test(value);
 
 // Must be registered last and must keep all four arguments
 const errorHandler = (err, req, res, next) => {
@@ -21,6 +24,7 @@ const errorHandler = (err, req, res, next) => {
 
   let code;
   let message;
+  let details;
 
   if (err.message === "Origin not allowed by CORS") {
     statusCode = 403;
@@ -34,17 +38,19 @@ const errorHandler = (err, req, res, next) => {
     statusCode = 413;
     code = "PAYLOAD_TOO_LARGE";
     message = "Request body is too large.";
-  } else if (statusCode >= 500) {
-    // Never show internal error details to the client
+  } else if (err.expose === true || statusCode < 500) {
+    // Errors written to be shown to clients (4xx errors, and 5xx errors that
+    // are marked with expose = true, such as "tenant provisioning failed")
+    code = isCode(err.code) ? err.code : DEFAULT_CODES[statusCode] || "REQUEST_ERROR";
+    message = err.message || "Request could not be processed.";
+    if (Array.isArray(err.details)) {
+      details = err.details;
+    }
+  } else {
+    // Unexpected failure: never show internal details to the client
     statusCode = 500;
     code = "INTERNAL_SERVER_ERROR";
     message = "Something went wrong. Please try again later.";
-  } else {
-    code =
-      typeof err.code === "string" && /^[A-Z_]+$/.test(err.code)
-        ? err.code
-        : DEFAULT_CODES[statusCode] || "REQUEST_ERROR";
-    message = err.message || "Request could not be processed.";
   }
 
   // Full details are logged on the server only
@@ -63,7 +69,7 @@ const errorHandler = (err, req, res, next) => {
 
   res.status(statusCode).json({
     success: false,
-    error: { code, message },
+    error: details ? { code, message, details } : { code, message },
     requestId: req.id || null,
   });
 };
