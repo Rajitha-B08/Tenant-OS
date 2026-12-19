@@ -1,5 +1,6 @@
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
 import PageHeader from "../components/ui/PageHeader.jsx";
 
 function Employees() {
@@ -10,7 +11,12 @@ function Employees() {
         description="Manage the people in your workspace."
         action={<Button disabled>Invite employee</Button>}
       />
-      <Card>The employee list will be built here.</Card>
+      <Card>
+        <EmptyState
+          title="No employees yet"
+          description="The employee list will appear here once it is connected to the API."
+        />
+      </Card>
     </div>
   );
 }
