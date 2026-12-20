@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { normalizeBaseDomain } from "../utils/tenantHost.js";
 
 const allowedEnvironments = [
   "development",
@@ -72,12 +73,32 @@ if (!/^\d+[smhd]$/.test(JWT_EXPIRES_IN)) {
   throw new Error("JWT_EXPIRES_IN must look like 15m, 1h or 7d");
 }
 
+// Domain that tenant subdomains live under: acme.<base domain> is tenant "acme".
+// Locally "localhost" works in most browsers without any setup.
+const RAW_BASE_DOMAIN =
+  process.env.APP_BASE_DOMAIN || (NODE_ENV === "production" ? "" : "localhost");
+
+if (!RAW_BASE_DOMAIN.trim()) {
+  throw new Error("APP_BASE_DOMAIN is required, for example tenantos.example.com");
+}
+
+let APP_BASE_DOMAIN;
+
+try {
+  APP_BASE_DOMAIN = normalizeBaseDomain(RAW_BASE_DOMAIN);
+} catch {
+  throw new Error(
+    "Invalid APP_BASE_DOMAIN. Use a plain domain name such as tenantos.local or localhost."
+  );
+}
+
 export const config = Object.freeze({
   nodeEnv: NODE_ENV,
   port: PORT,
   corsOrigin: CORS_ORIGIN,
   masterMongoUri: MASTER_MONGODB_URI,
   platformAdminKey: PLATFORM_ADMIN_KEY,
+  appBaseDomain: APP_BASE_DOMAIN,
   jwtSecret: JWT_SECRET,
   jwtExpiresIn: JWT_EXPIRES_IN,
   isProduction: NODE_ENV === "production",

@@ -50,3 +50,12 @@ Allowed origins: those in `CORS_ORIGIN`, plus `http://localhost:5173` and any `*
 ## Auth routes
 
 Auth routes are mounted at `/api/v1/auth`, behind `resolveTenant`.
+
+## Tenant host parsing
+
+`src/utils/tenantHost.js` reads the tenant slug from a `Host` value such as `acme.tenantos.local:5050`.
+
+- `APP_BASE_DOMAIN` sets the domain tenants live under (default `localhost` outside production, required in production). An invalid value stops the app at startup.
+- Accepted: uppercase letters, a port, surrounding spaces and a trailing dot.
+- Rejected: the root domain, other domains, look-alikes such as `evil-tenantos.local`, nested names, reserved names (`www`, `api`), bad ports, URL tricks, header injection, null bytes, non-ASCII look-alike letters and IPv6 hosts.
+- `parseTenantHost(host, baseDomain)` returns `{ ok: true, slug }` or `{ ok: false, reason }`. The slug only says which tenant was named. It is not proof of identity, and the tenant must still be looked up in the registry.
