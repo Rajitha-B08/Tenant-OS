@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const { verifyToken } = require('../utils/jwt');
 const { getTenantId } = require('../utils/tenant');
-const { getUserModel } = require('../utils/tenantModels');
+const { getModels } = require('../utils/tenantModels');
 const { sendError } = require('../utils/apiResponse');
 
 const TOKEN_ERRORS = ['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'];
@@ -47,20 +47,29 @@ async function authenticate(req, res, next) {
       return sendError(res, 403, 'TENANT_MISMATCH', 'This token does not belong to this tenant');
     }
 
-    // 5. Load the user from the tenant's own data, scoped by tenantId
-    const User = getUserModel(req);
+    // 5. Load the user and their role from the tenant's own data, scoped by tenantId
+    const { User, Role } = getModels(req);
     const user = await User.findOne({ _id: payload.sub, tenantId: payload.tenantId });
     if (!user) return invalidToken(res);
     if (!user.isActive) {
       return sendError(res, 403, 'ACCOUNT_INACTIVE', 'This account has been deactivated');
     }
 
-    // 6. Expose a safe identity for downstream handlers (role comes from the DB, not the token)
+    const role = await Role.findOne({ _id: user.roleId, tenantId: payload.tenantId });
+    if (!role) {
+      console.error('[auth] user has no valid role', { userId: String(user._id) });
+      return sendError(res, 403, 'NO_ROLE', 'Your account has no valid role. Contact your administrator');
+    }
+
+    // 6. Expose a safe identity for downstream handlers. Role and permissions come
+    //    from the database on every request, never from the token.
     req.user = {
       id: user._id,
       name: user.name,
       email: user.email,
-      role: user.role,
+      role: role.name,
+      roleId: role._id,
+      permissions: role.permissions,
       tenantId: user.tenantId,
     };
     return next();
