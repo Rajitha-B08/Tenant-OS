@@ -1,10 +1,45 @@
 export const BASE_DOMAIN = (import.meta.env.VITE_BASE_DOMAIN || "localhost").toLowerCase();
 
-// Subdomains that belong to the platform itself, not to a tenant
-const RESERVED_SUBDOMAINS = ["www", "app", "admin", "api"];
+// These rules mirror the backend tenant rules (backend/src/constants/tenant.constants.js)
+const SLUG_MIN_LENGTH = 3;
+const SLUG_MAX_LENGTH = 63;
+const TENANT_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-// Valid tenant name: letters, numbers and hyphens (no hyphen at the start or end)
-const TENANT_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
+// Names that can never be a tenant, because they belong to the platform
+const RESERVED_SUBDOMAINS = [
+  "admin",
+  "api",
+  "app",
+  "assets",
+  "auth",
+  "billing",
+  "cdn",
+  "dashboard",
+  "docs",
+  "ftp",
+  "internal",
+  "localhost",
+  "login",
+  "mail",
+  "master",
+  "root",
+  "static",
+  "status",
+  "support",
+  "system",
+  "tenantos",
+  "www",
+];
+
+export function isValidTenantName(name) {
+  return (
+    typeof name === "string" &&
+    name.length >= SLUG_MIN_LENGTH &&
+    name.length <= SLUG_MAX_LENGTH &&
+    TENANT_PATTERN.test(name) &&
+    !RESERVED_SUBDOMAINS.includes(name)
+  );
+}
 
 export function getSubdomain(hostname) {
   const host = (hostname || "").toLowerCase();
@@ -18,12 +53,5 @@ export function getSubdomain(hostname) {
 
   const subdomain = host.slice(0, -suffix.length);
 
-  if (RESERVED_SUBDOMAINS.includes(subdomain)) return null;
-  if (!TENANT_PATTERN.test(subdomain)) return null;
-
-  return subdomain;
-}
-
-export function isValidTenantName(name) {
-  return TENANT_PATTERN.test(name) && !RESERVED_SUBDOMAINS.includes(name);
+  return isValidTenantName(subdomain) ? subdomain : null;
 }
