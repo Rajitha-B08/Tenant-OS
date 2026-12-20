@@ -56,15 +56,15 @@ A permission is a string key in the form `resource:action`.
 
 ## 4. How users link to roles
 
-Today `User.role` is a placeholder string (`"Viewer"`). The planned change, made on Day 10–11:
+`User.role` (a placeholder string) was replaced on Day 10:
 
-- Replace it with `roleId` (ObjectId referencing `Role`), required.
+- `roleId` (ObjectId referencing `Role`), required.
 - New users get the tenant's default role (`isDefault: true`, initially Viewer).
-- The JWT keeps a `role` claim for display only. **Authorization never trusts it.** The middleware already loads the user fresh on each request, so permissions will be read from the user's current role.
+- The JWT keeps a `role` claim (the role's name) for display only. **Authorization never trusts it.** The `authenticate` middleware loads the user and their role on each request and exposes `req.user.permissions`.
 
 This is why role changes take effect immediately, without waiting for a token to expire.
 
-## 5. Default roles (seeded per tenant on Day 10)
+## 5. Default roles (implemented Day 10, `config/defaultRoles.js`)
 
 | Permission | Admin | Manager | Viewer |
 | --- | :-: | :-: | :-: |
@@ -84,7 +84,8 @@ This is why role changes take effect immediately, without waiting for a token to
 
 - **Admin** always holds *every* permission in the catalogue. The seed process re-syncs it whenever permissions are added.
 - **Viewer** is the default role for new users (lowest privilege).
-- These are starting points; the team can adjust the matrix before Day 10.
+- System roles are re-synced from `config/defaultRoles.js` whenever roles are seeded, so they cannot drift.
+- Tenants created before RBAC get their roles lazily the first time a user registers.
 
 ## 6. Authorization flow (planned)
 
@@ -119,29 +120,54 @@ If many requests load the role from the database each time, a short-lived per-te
 | RBAC-01 | Every role query is scoped by `tenantId`; a role from another tenant is treated as not found. |
 | RBAC-02 | System roles cannot be renamed, deleted, or have their permissions edited (Admin always keeps all permissions). |
 | RBAC-03 | A role can only contain permissions from the catalogue. |
-| RBAC-04 | A user can only assign roles whose permissions are a subset of their own, and can only create or edit roles within that limit (prevents privilege escalation). |
+| RBAC-04 | A user can only assign roles whose permissions are a subset of their own, cannot change the role of a user who holds permissions they lack, and can only create or edit roles within that limit (prevents privilege escalation). |
 | RBAC-05 | A user cannot change their own role. |
 | RBAC-06 | The last active Admin of a tenant cannot be deactivated or demoted. |
 | RBAC-07 | A role that is assigned to users cannot be deleted until those users are reassigned. |
 | RBAC-08 | Registration never accepts a role from the client; new users get the tenant's default role. |
 | RBAC-09 | Authorization failures return `403`; unauthenticated requests return `401`. |
 
-## 8. API preview (not final)
+## 8. API
 
-| Method | Endpoint | Permission | Day |
-| --- | --- | --- | --- |
-| GET | `/api/permissions` | `roles:read` | 16 |
-| GET | `/api/roles` | `roles:read` | 11 |
-| POST | `/api/roles` | `roles:create` | 15 |
-| PUT | `/api/roles/:id` | `roles:update` | 16 |
-| DELETE | `/api/roles/:id` | `roles:delete` | 16 |
-| PUT | `/api/users/:id/role` | `roles:assign` | 11 |
+| Method | Endpoint | Permission | Day | Status |
+| --- | --- | --- | --- | --- |
+| GET | `/api/roles` | `roles:read` | 11 | Implemented |
+| PUT | `/api/users/:id/role` | `roles:assign` | 11 | Implemented |
+| POST | `/api/roles` | `roles:create` | 15 | Planned |
+| PUT | `/api/roles/:id` | `roles:update` | 16 | Planned |
+| DELETE | `/api/roles/:id` | `roles:delete` | 16 | Planned |
+| GET | `/api/permissions` | `roles:read` | 16 | Planned |
+
+### 8.1 `GET /api/roles`
+
+**Success: `200`**: `{ "roles": [ { "id", "name", "description", "permissions": [...], "isSystem", "isDefault", ... } ] }`, only roles of the caller's tenant.
+
+### 8.2 `PUT /api/users/:id/role`
+
+**Request:** `{ "roleId": "<role ObjectId>" }`
+
+**Success: `200`**: `{ "message": "Role updated successfully", "user": { "id", "name", "email", "role" } }` (message is "User already has this role" when nothing changed).
+
+| Status | Code | When |
+| --- | --- | --- |
+| 400 | `VALIDATION_ERROR` | Malformed user id or role id |
+| 401 | `AUTH_REQUIRED` / `INVALID_TOKEN` / `TOKEN_EXPIRED` | Not authenticated |
+| 403 | `FORBIDDEN` | Caller lacks `roles:assign` |
+| 403 | `CANNOT_CHANGE_OWN_ROLE` | Target is the caller (RBAC-05) |
+| 403 | `ROLE_EXCEEDS_PERMISSIONS` | New role has permissions the caller lacks (RBAC-04) |
+| 403 | `TARGET_OUTRANKS_ACTOR` | Target's current role has permissions the caller lacks (RBAC-04) |
+| 404 | `USER_NOT_FOUND` / `ROLE_NOT_FOUND` | Missing, or belongs to another tenant (RBAC-01) |
+| 409 | `LAST_ADMIN` | Would leave the tenant with no active Admin (RBAC-06) |
+
+Every successful change is written to the server log as an `[audit] role changed` entry (who, whom, from, to).
+
+**Known limitation:** two Admins demoting each other at the exact same moment could both pass the last-Admin check. Making that fully atomic needs a database transaction, which is a candidate for the Day 26 security audit.
 
 ## 9. Open decisions
 
 | # | Question | Why it matters |
 | --- | --- | --- |
-| 1 | Who creates a tenant's first Admin, and when are its default roles seeded? | Tenant registration (Ajay, Day 3) must create the roles and the first Admin user together. |
+| 1 | ~~Who creates a tenant's first Admin?~~ **Proposed answer (Day 10):** tenant registration calls `provisionTenantAdmin(models, {...})` in `services/tenantProvisioning.js`, which seeds the default roles and creates the first user as Admin. Needs Ajay's agreement. | Only server-side code may create an Admin without another Admin. |
 | 2 | Do roles live in each tenant's database, or in the master database? | Recommended: the tenant's database, next to `User`. |
 | 3 | Is a Permission collection wanted, or is the code catalogue enough? | Decides whether `Permission.js` stays. |
 | 4 | Should the default role for new users be configurable per tenant? | The `isDefault` flag already allows it. |
