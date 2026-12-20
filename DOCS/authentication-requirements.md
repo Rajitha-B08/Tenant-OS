@@ -46,7 +46,7 @@ The auth module must:
 | `email` | String | yes | Lower-cased and trimmed before save |
 | `password` | String | yes | **Hash only.** Excluded from queries by default (`select: false`) |
 | `tenantId` | ObjectId | yes | Reference to the tenant; set by the server, never by the client |
-| `role` | String / ObjectId | yes | Placeholder until the RBAC module defines roles; defaults to `Viewer` (lowest privilege) |
+| `roleId` | ObjectId | yes | References the tenant's `Role`; new users receive the tenant's default role (Viewer) |
 | `isActive` | Boolean | yes | Defaults to `true`; `false` blocks login |
 | `createdAt` | Date | auto | Mongoose `timestamps` |
 | `updatedAt` | Date | auto | Mongoose `timestamps` |
@@ -65,7 +65,7 @@ This means `john@example.com` could exist in two different companies. Whether we
 
 **`tenantId` is never trusted from the request body.** Allowing a client to send their own `tenantId` is how cross-tenant account creation happens. The value comes from the tenant middleware.
 
-**`role` is deliberately loose for now.** The RBAC module is a Week 2 deliverable. Until then, the field exists so the schema doesn't need a migration later, and new users get the lowest-privilege default. The planned replacement (`roleId` referencing a tenant-scoped `Role`) is designed in [rbac-design.md](./rbac-design.md).
+**Roles are references, not strings.** `roleId` points to a tenant-scoped `Role` (designed in [rbac-design.md](./rbac-design.md)). The API still returns the role's *name* as `role`, so clients see the same shape as before.
 
 ### 3.3 Implementation reference
 
@@ -104,7 +104,6 @@ flowchart TD
 - Minimum 8 characters (12 recommended). Maximum 72 bytes, because bcrypt ignores anything beyond that (also limits hashing-based denial of service).
 - Reject extremely common passwords where practical.
 - Do not silently trim or alter the password.
-
 
 ## 5. Login requirements
 
@@ -287,7 +286,8 @@ Base path: `/api/auth`
     "name": "John",
     "email": "john@example.com",
     "role": "Viewer",
-    "tenantId": "665f1b0a9b1e8a0012a4c001"
+    "tenantId": "665f1b0a9b1e8a0012a4c001",
+    "permissions": ["dashboard:view", "users:read", "usage:read"]
   }
 }
 ```
@@ -297,7 +297,7 @@ Base path: `/api/auth`
 | Status | When |
 | --- | --- |
 | 401 | Missing, malformed, expired or invalid token |
-| 403 | Token tenant doesn't match the request tenant, or the account is now inactive |
+| 403 | Token tenant doesn't match the request tenant, the account is now inactive, or the user has no valid role (`NO_ROLE`) |
 
 ## 8. Security requirements
 
@@ -343,13 +343,13 @@ All errors should share one predictable shape so the frontend can handle them ge
 
 This design is "done" when:
 
-- [ ] The User schema fields and indexes are agreed with the team.
-- [ ] Registration and login workflows are documented and match the requirement IDs above.
-- [ ] JWT claims, expiry and verification rules are defined.
-- [ ] All three endpoints have documented request, success and error shapes.
-- [ ] Security requirements SEC-01 to SEC-10 are reviewed.
-- [ ] The open decisions below are answered by Ajay and Abhishek.
-- [ ] This file is committed to `docs/authentication-requirements.md`.
+- The User schema fields and indexes are agreed with the team.
+- Registration and login workflows are documented and match the requirement IDs above.
+- JWT claims, expiry and verification rules are defined.
+- All three endpoints have documented request, success and error shapes.
+- Security requirements SEC-01 to SEC-10 are reviewed.
+- The open decisions below are answered by Ajay and Abhishek.
+- This file is committed to `docs/authentication-requirements.md`.
 
 ## 11. Open decisions
 
