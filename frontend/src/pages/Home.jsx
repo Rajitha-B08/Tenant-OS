@@ -4,18 +4,12 @@ import StatGrid from "../components/ui/StatGrid.jsx";
 import useTenant from "../hooks/useTenant.js";
 
 function Home() {
-  const { tenant } = useTenant();
+  const { tenant, tenantInfo } = useTenant();
+  const tenantName = tenantInfo?.name ?? tenant;
 
   return (
     <div>
-      <PageHeader
-        title="Dashboard"
-        description={
-          tenant
-            ? `Overview for ${tenant}`
-            : "No tenant detected. Open the app from a tenant subdomain, for example http://acme.localhost:5173"
-        }
-      />
+      <PageHeader title="Dashboard" description={`Overview for ${tenantName}`} />
 
       <StatGrid>
         <StatCard label="Employees" value="—" hint="Will be loaded from the API" />
