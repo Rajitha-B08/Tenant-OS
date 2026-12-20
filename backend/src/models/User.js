@@ -1,11 +1,3 @@
-/**
-  User.js
-  Mongoose schema for TenantOS users.
-  `password` stores a HASH only and is excluded from queries by default.
-  `tenantId` is always set by the server (from tenant middleware), never
-  taken from the request body.
-  Email is unique per tenant, not globally (compound index below).
- */
 const mongoose = require('mongoose');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,12 +36,12 @@ const userSchema = new mongoose.Schema(
       index: true,
     },
 
-    // Placeholder until the RBAC module (Week 2) defines Admin/Manager/Viewer.
-    role: {
-      type: String,
-      required: true,
-      default: 'Viewer',
-      trim: true,
+    // The user's role (one per user). Permissions are read from the Role, never from the token.
+    roleId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Role',
+      required: [true, 'Role is required'],
+      index: true,
     },
 
     isActive: {
