@@ -66,14 +66,12 @@ async function getDefaultRole(Role, tenantId) {
 const summarise = (user, role) => ({ id: user._id, name: user.name, email: user.email, role: role.name });
 
 /**
- * Assign a role to a user (Day 11). Enforces RBAC-01, 04, 05 and 06
- * (docs/rbac-design.md, section 7).
- *
+ * Assign a role to a user 
  * @param {{ User: any, Role: any }} models  bound to the tenant's database
  * @param {{ tenantId: any, actor: {id, permissions}, targetUserId: string, roleId: string }} input
  */
 async function assignRole({ User, Role }, { tenantId, actor, targetUserId, roleId }) {
-  // both lookups are tenant-scoped, so other tenants' records look "not found".
+  //  both lookups are tenant-scoped, so other tenants' records look "not found".
   const target = await User.findOne({ _id: targetUserId, tenantId });
   if (!target) throw new RoleError(404, 'USER_NOT_FOUND', 'User not found');
 
@@ -90,7 +88,7 @@ async function assignRole({ User, Role }, { tenantId, actor, targetUserId, roleI
     return { changed: false, previousRole: currentRole.name, user: summarise(target, newRole) };
   }
 
-  //  you can only hand out what you hold...
+  // you can only hand out what you hold...
   if (!isSubset(newRole.permissions, actor.permissions)) {
     throw new RoleError(403, 'ROLE_EXCEEDS_PERMISSIONS', 'You cannot assign a role with more permissions than your own');
   }
