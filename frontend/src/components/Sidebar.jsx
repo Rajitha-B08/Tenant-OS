@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
+import useBranding from "../hooks/useBranding.js";
 
 const navItems = [
   { label: "Dashboard", to: "/", end: true },
@@ -26,6 +27,12 @@ const Brand = styled.div`
   border-bottom: 1px solid #1f2937;
 `;
 
+const BrandName = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
 const Nav = styled.nav`
   display: flex;
   flex-direction: column;
@@ -45,15 +52,19 @@ const NavItem = styled(NavLink)`
   }
 
   &.active {
-    background: #2563eb;
-    color: #ffffff;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
   }
 `;
 
 function Sidebar() {
+  const { companyName } = useBranding();
+
   return (
     <Aside>
-      <Brand>TenantOS</Brand>
+      <Brand>
+        <BrandName>{companyName ?? "TenantOS"}</BrandName>
+      </Brand>
       <Nav>
         {navItems.map((item) => (
           <NavItem key={item.to} to={item.to} end={item.end}>

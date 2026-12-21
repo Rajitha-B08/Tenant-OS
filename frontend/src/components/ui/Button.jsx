@@ -2,12 +2,12 @@ import styled, { css } from "styled-components";
 
 const variants = {
   primary: css`
-    background: #2563eb;
-    color: #ffffff;
-    border: 1px solid #2563eb;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border: 1px solid var(--color-primary);
 
     &:hover:not(:disabled) {
-      background: #1d4ed8;
+      background: var(--color-primary-hover);
     }
   `,
   secondary: css`
