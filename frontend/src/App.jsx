@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import BrandingApplier from "./components/BrandingApplier.jsx";
 import RequireTenant from "./components/RequireTenant.jsx";
 import AuthLayout from "./layouts/AuthLayout.jsx";
 import DashboardLayout from "./layouts/DashboardLayout.jsx";
@@ -11,25 +12,28 @@ import Settings from "./pages/Settings.jsx";
 
 function App() {
   return (
-    <Routes>
-      <Route element={<AuthLayout />}>
-        <Route path="/select-tenant" element={<SelectTenant />} />
-      </Route>
-
-      <Route element={<RequireTenant />}>
-        <Route element={<DashboardLayout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/employees" element={<Employees />} />
-          <Route path="/settings" element={<Settings />} />
-        </Route>
-
+    <>
+      <BrandingApplier />
+      <Routes>
         <Route element={<AuthLayout />}>
-          <Route path="/login" element={<Login />} />
+          <Route path="/select-tenant" element={<SelectTenant />} />
         </Route>
-      </Route>
 
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        <Route element={<RequireTenant />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/employees" element={<Employees />} />
+            <Route path="/settings" element={<Settings />} />
+          </Route>
+
+          <Route element={<AuthLayout />}>
+            <Route path="/login" element={<Login />} />
+          </Route>
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </>
   );
 }
 
