@@ -59,3 +59,14 @@ Auth routes are mounted at `/api/v1/auth`, behind `resolveTenant`.
 - Accepted: uppercase letters, a port, surrounding spaces and a trailing dot.
 - Rejected: the root domain, other domains, look-alikes such as `evil-tenantos.local`, nested names, reserved names (`www`, `api`), bad ports, URL tricks, header injection, null bytes, non-ASCII look-alike letters and IPv6 hosts.
 - `parseTenantHost(host, baseDomain)` returns `{ ok: true, slug }` or `{ ok: false, reason }`. The slug only says which tenant was named. It is not proof of identity, and the tenant must still be looked up in the registry.
+
+## Tenant connection manager
+
+`src/services/tenantConnection.service.js` manages per-tenant Mongoose connections using `masterConnection.useDb(databaseName, { useCache: false })` with:
+
+- Single-flight deduplication for concurrent first requests.
+- Bounded LRU cache (`maxConnections: 50` default) and idle eviction.
+- Active-request protection via `withTenantConnection(tenant, fn)`.
+- Safe failure handling (failed connections never poison the cache).
+- Operational metrics via `getTenantConnectionMetrics()`.
+- Safe teardown via `closeTenantConnection(tenantId)` and `closeAllTenantConnections()`.
