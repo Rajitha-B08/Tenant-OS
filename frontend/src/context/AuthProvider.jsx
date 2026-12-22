@@ -39,12 +39,15 @@ export default function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(async (credentials) => {
-    const { token: newToken, user: loggedInUser } = await authService.login(credentials);
-    tokenStorage.set(newToken);
-    setToken(newToken);
-    setUser(loggedInUser);
-    setStatus('authenticated');
-  }, []);
+  const { token: newToken } = await authService.login(credentials);
+  // The login response has no permissions; /me does. Load it before storing anything,
+  // so a half-finished login never leaves a token behind.
+  const { user: currentUser } = await authService.getMe(newToken);
+  tokenStorage.set(newToken);
+  setToken(newToken);
+  setUser(currentUser);
+  setStatus('authenticated');
+}, []);
 
   const register = useCallback((details) => authService.register(details), []);
 
