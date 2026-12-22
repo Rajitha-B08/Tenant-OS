@@ -25,6 +25,22 @@ function readableTextColor(hex) {
   return luminance > 0.6 ? "#111827" : "#ffffff";
 }
 
+// Only https links are accepted (http is allowed for localhost during development)
+function normalizeLogoUrl(value) {
+  if (typeof value !== "string") return null;
+
+  try {
+    const url = new URL(value.trim());
+    const isSecure = url.protocol === "https:";
+    const isLocalDev =
+      url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
+
+    return isSecure || isLocalDev ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 // Only a valid #RRGGBB colour is accepted, anything else falls back to the default
 export function normalizeBranding(branding) {
   const color = typeof branding?.primaryColor === "string" ? branding.primaryColor.trim() : "";
@@ -36,5 +52,6 @@ export function normalizeBranding(branding) {
     primaryColor,
     primaryHover: darken(primaryColor, 0.15),
     onPrimary: readableTextColor(primaryColor),
+    logoUrl: normalizeLogoUrl(branding?.logoUrl),
   };
 }
