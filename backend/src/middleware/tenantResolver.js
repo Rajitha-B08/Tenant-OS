@@ -1,4 +1,5 @@
 import { resolveTenantBySlug, RegistryError } from "../services/tenantRegistry.service.js";
+import { toPublicBranding } from "../utils/branding.js";
 import {
   SLUG_MIN_LENGTH,
   SLUG_MAX_LENGTH,
@@ -50,6 +51,7 @@ export const resolveTenant = async (req, res, next) => {
       plan: tenant.plan,
       status: tenant.status,
       databaseName: tenant.databaseName,
+      branding: toPublicBranding(tenant.branding),
     });
 
     next();

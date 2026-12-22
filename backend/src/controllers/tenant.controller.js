@@ -21,12 +21,14 @@ export const createTenantHandler = async (req, res, next) => {
 // GET /api/v1/tenants/current
 // Tells the frontend which tenant the X-Tenant header resolved to.
 // Only fields that are safe to show on a login page are returned.
+// "branding" is left out when the tenant has none, and the frontend then
+// uses its default theme.
 export const getCurrentTenantHandler = (req, res) => {
-  const { slug, name, status } = req.tenant;
+  const { slug, name, status, branding } = req.tenant;
 
   res.status(200).json({
     success: true,
-    data: { slug, name, status },
+    data: { slug, name, status, ...(branding && { branding }) },
     requestId: req.id || null,
   });
 };

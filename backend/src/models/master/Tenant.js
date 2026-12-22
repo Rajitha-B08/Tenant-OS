@@ -10,6 +10,7 @@ import {
   TENANT_ID_PATTERN,
   DATABASE_NAME_PATTERN,
 } from "../../constants/tenant.constants.js";
+import { BRANDING_COLOR_PATTERN, parseLogoUrl } from "../../utils/branding.js";
 
 // Opaque ID that never changes. It is what signed tokens will carry later.
 const generateTenantId = () => `tn_${randomBytes(12).toString("hex")}`;
@@ -17,6 +18,34 @@ const generateTenantId = () => `tn_${randomBytes(12).toString("hex")}`;
 // The database name is always derived from the tenant ID on the server,
 // never from the slug or anything a client sends.
 const databaseNameFor = (tenantId) => `tenant_${tenantId.slice(3)}`;
+
+// Optional look of the tenant's login page. A tenant without branding simply
+// has no branding field, and the frontend uses its default theme.
+const brandingSchema = new mongoose.Schema(
+  {
+    primaryColor: {
+      type: String,
+      required: [true, "Primary colour is required"],
+      trim: true,
+      lowercase: true,
+      match: [
+        BRANDING_COLOR_PATTERN,
+        "Primary colour must be a 6-digit hex colour such as #0d9488",
+      ],
+    },
+    logoUrl: {
+      type: String,
+      default: null,
+      trim: true,
+      validate: {
+        validator: (value) =>
+          value === null || value === undefined || parseLogoUrl(value) !== null,
+        message: "Logo URL must be a public https address",
+      },
+    },
+  },
+  { _id: false }
+);
 
 const tenantSchema = new mongoose.Schema(
   {
@@ -88,6 +117,10 @@ const tenantSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
       match: [/^\S+@\S+\.\S+$/, "Please provide a valid email address"],
+    },
+    branding: {
+      type: brandingSchema,
+      default: undefined,
     },
     // Progress of the provisioning workflow. Internal only: never sent to clients.
     // A failure stores the step name and a short code, never the error text.
