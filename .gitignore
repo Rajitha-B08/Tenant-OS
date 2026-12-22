@@ -9,17 +9,11 @@ backend/node_modules/
 .env.*
 !.env.example
 
-# Build files
-dist/
-build/
+# System files
+.DS_Store
 
 # Logs
 *.log
-npm-debug.log*
 
-# Operating system files
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
+# Test coverage
+coverage/
