@@ -1,0 +1,39 @@
+.settings-page { max-width: 880px; padding: 24px; }
+.settings-title { margin: 0 0 4px; font-size: 1.5rem; }
+.settings-subtitle { margin: 0 0 24px; color: #566270; }
+
+.settings-layout { display: grid; gap: 32px; align-items: start; }
+@media (min-width: 760px) {
+  .settings-layout { grid-template-columns: minmax(0, 1fr) 260px; }
+}
+
+.settings-preview__label { margin: 0 0 8px; font-weight: 600; font-size: 0.95rem; }
+.settings-preview__card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px 16px;
+  background: #fff;
+  border: 1px solid #dde3e9;
+  border-radius: 12px;
+}
+.settings-preview__name { margin: 0; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.settings-preview__button { padding: 8px 16px; color: #fff; font-size: 0.9rem; font-weight: 600; border-radius: 8px; }
+
+.settings-logo { width: 64px; height: 64px; object-fit: contain; border-radius: 12px; }
+.settings-logo--empty {
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #566270;
+  background: #eef1f4;
+}
+
+.settings-status { padding: 24px; }
+.settings-retry {
+  margin-top: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+}
