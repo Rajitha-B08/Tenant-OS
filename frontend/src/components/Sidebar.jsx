@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
+import TenantLogo from "./TenantLogo.jsx";
 import useBranding from "../hooks/useBranding.js";
 
 const navItems = [
@@ -20,14 +21,16 @@ const Aside = styled.aside`
 const Brand = styled.div`
   display: flex;
   align-items: center;
+  gap: 12px;
   height: 64px;
-  padding: 0 24px;
-  font-size: 1.25rem;
+  padding: 0 20px;
+  font-size: 1.1rem;
   font-weight: 700;
   border-bottom: 1px solid #1f2937;
 `;
 
 const BrandName = styled.span`
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -58,12 +61,14 @@ const NavItem = styled(NavLink)`
 `;
 
 function Sidebar() {
-  const { companyName } = useBranding();
+  const { companyName, logoUrl } = useBranding();
+  const displayName = companyName ?? "TenantOS";
 
   return (
     <Aside>
       <Brand>
-        <BrandName>{companyName ?? "TenantOS"}</BrandName>
+        <TenantLogo name={displayName} logoUrl={logoUrl} />
+        <BrandName>{displayName}</BrandName>
       </Brand>
       <Nav>
         {navItems.map((item) => (
