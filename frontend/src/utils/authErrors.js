@@ -37,6 +37,11 @@ export function toFormError(err) {
         "We couldn't identify your company. Check the web address you're using.";
       break;
 
+    case 'FORBIDDEN':
+      formError.message = 
+        "You don't have permission to do that.";
+      break;
+
     default:
       break; // network errors and unexpected failures keep their own message
   }
