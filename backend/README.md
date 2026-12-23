@@ -82,3 +82,7 @@ A tenant can have optional branding, which the frontend uses for its login page.
 - `logoUrl` is `null` or a public `https://` address. Other protocols, addresses with a username or password, IP addresses, `localhost`, `.local`/`.internal` hosts and addresses over 2048 characters are refused.
 - The rules live in `src/utils/branding.js` and are checked in the request validator, in the database model and again when the response is built.
 - `POST /api/v1/tenants` accepts an optional `branding` object. For an existing tenant use `node scripts/setTenantBranding.js <slug> <#RRGGBB> [logoUrl]` (or `--clear`).
+
+## Tenant-scoped model factory
+
+`src/models/tenant/index.js` and `src/services/tenantModels.service.js` bind tenant schemas (`User`, `Membership`, `Role`, `AuditLog`, `UsageEvent`) directly to the resolved tenant Mongoose connection from `tenantConnection.service.js`, avoiding global default-connection model leakage and providing idempotent per-connection index initialization.
