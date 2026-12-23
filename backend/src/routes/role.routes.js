@@ -1,13 +1,13 @@
-const express = require('express');
-const { authenticate } = require('../middleware/auth.middleware');
-const { requirePermission } = require('../middleware/permission.middleware');
-const { validateAssignRole } = require('../validators/role.validator');
-const { listRoles, assignUserRole } = require('../controllers/role.controller');
+import express from 'express';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requirePermission } from '../middleware/permission.middleware.js';
+import { validateAssignRole } from '../validators/role.validator.js';
+import { listRoles, assignUserRole } from '../controllers/role.controller.js';
 
-const roleRouter = express.Router();
+export const roleRouter = express.Router();
 roleRouter.get('/', authenticate, requirePermission('roles:read'), listRoles);
 
-const userRoleRouter = express.Router();
+export const userRoleRouter = express.Router();
 userRoleRouter.put(
   '/:id/role',
   authenticate,
@@ -15,5 +15,3 @@ userRoleRouter.put(
   validateAssignRole,
   assignUserRole
 );
-
-module.exports = { roleRouter, userRoleRouter };

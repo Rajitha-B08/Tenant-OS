@@ -1,14 +1,16 @@
-/**
- Password hashing helpers for the TenantOS authentication module.
- Uses bcrypt with a configurable cost factor (default 12).
- Never logs or returns plain-text passwords.
- Note: bcrypt only uses the first 72 BYTES of a password. Anything longer
- would be silently truncated, so we reject it instead of pretending it works.
- */
-const bcrypt = require('bcrypt');
+import bcrypt from 'bcrypt';
 
-const SALT_ROUNDS = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10) || 12;
-const MAX_PASSWORD_BYTES = 72;
+export const MAX_PASSWORD_BYTES = 72;
+const DEFAULT_SALT_ROUNDS = 12;
+
+// Read when needed, not when the file loads: with ES modules, imports run
+// before .env has necessarily been loaded.
+function getSaltRounds() {
+  const configured = parseInt(process.env.BCRYPT_SALT_ROUNDS, 10);
+  return Number.isInteger(configured) && configured >= 4 && configured <= 15
+    ? configured
+    : DEFAULT_SALT_ROUNDS;
+}
 
 function assertValidPassword(plain) {
   if (typeof plain !== 'string' || plain.length === 0) {
@@ -24,9 +26,9 @@ function assertValidPassword(plain) {
  * @param {string} plain
  * @returns {Promise<string>} bcrypt hash (safe to store)
  */
-async function hashPassword(plain) {
+export async function hashPassword(plain) {
   assertValidPassword(plain);
-  return bcrypt.hash(plain, SALT_ROUNDS);
+  return bcrypt.hash(plain, getSaltRounds());
 }
 
 /**
@@ -37,30 +39,18 @@ async function hashPassword(plain) {
  * @param {string} hash
  * @returns {Promise<boolean>}
  */
-async function comparePassword(plain, hash) {
+export async function comparePassword(plain, hash) {
   if (typeof plain !== 'string' || typeof hash !== 'string' || !hash) {
     return false;
   }
   return bcrypt.compare(plain, hash);
 }
 
-/**
- * Burn roughly the same time as a real comparison.
- * Call this at login when the email is not found, so response time doesn't
- * reveal whether an account exists.
- */
 let dummyHash;
-async function dummyCompare(plain) {
+export async function dummyCompare(plain) {
   if (!dummyHash) {
-    dummyHash = await bcrypt.hash('tenantos-dummy-password', SALT_ROUNDS);
+    dummyHash = await bcrypt.hash('tenantos-dummy-password', getSaltRounds());
   }
   await bcrypt.compare(typeof plain === 'string' ? plain : '', dummyHash);
   return false;
 }
-
-module.exports = {
-  hashPassword,
-  comparePassword,
-  dummyCompare,
-  MAX_PASSWORD_BYTES,
-};

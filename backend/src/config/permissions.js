@@ -1,4 +1,4 @@
-const PERMISSIONS = Object.freeze([
+export const PERMISSIONS = Object.freeze([
   // Dashboard
   { key: 'dashboard:view', group: 'Dashboard', description: 'View the tenant dashboard' },
 
@@ -25,26 +25,18 @@ const PERMISSIONS = Object.freeze([
   { key: 'billing:manage', group: 'Billing', description: 'Change plans and billing settings' },
 ]);
 
-const KEY_FORMAT = /^[a-z]+:[a-z]+$/;
-const ALL_PERMISSION_KEYS = Object.freeze(PERMISSIONS.map((p) => p.key));
+export const KEY_FORMAT = /^[a-z]+:[a-z]+$/;
+export const ALL_PERMISSION_KEYS = Object.freeze(PERMISSIONS.map((p) => p.key));
 const PERMISSION_SET = new Set(ALL_PERMISSION_KEYS);
 
-function isValidPermission(key) {
+export function isValidPermission(key) {
   return typeof key === 'string' && PERMISSION_SET.has(key);
 }
 
-/** Permissions grouped for the permission-toggle UI (Day 19). */
-function getPermissionsByGroup() {
+/** Permissions grouped for the permission-toggle UI. */
+export function getPermissionsByGroup() {
   return PERMISSIONS.reduce((groups, permission) => {
     (groups[permission.group] ||= []).push(permission);
     return groups;
   }, {});
 }
-
-module.exports = {
-  PERMISSIONS,
-  ALL_PERMISSION_KEYS,
-  KEY_FORMAT,
-  isValidPermission,
-  getPermissionsByGroup,
-};

@@ -1,10 +1,7 @@
-/*
- * Mounted at /api/auth.
- */
-const express = require('express');
-const { validateRegister , validateLogin} = require('../validators/auth.validator');
-const { register , login, me} = require('../controllers/auth.controller');
-const { authenticate } = require('../middleware/auth.middleware');
+import express from 'express';
+import { validateRegister, validateLogin } from '../validators/auth.validator.js';
+import { register, login, me } from '../controllers/auth.controller.js';
+import { authenticate } from '../middleware/auth.middleware.js';
 
 const router = express.Router();
 
@@ -12,4 +9,4 @@ router.post('/register', validateRegister, register);
 router.post('/login', validateLogin, login);
 router.get('/me', authenticate, me);
 
-module.exports = router;
+export default router;

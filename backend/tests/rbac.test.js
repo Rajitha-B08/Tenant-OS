@@ -1,10 +1,10 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
-const { hasPermission, hasAllPermissions, hasAnyPermission, isSubset } = require('../src/utils/authorization');
-const { requirePermission, requireAnyPermission } = require('../src/middleware/permission.middleware');
-const { assignRole, RoleError } = require('../src/services/role.service');
-const { DEFAULT_ROLES } = require('../src/config/defaultRoles');
+import { hasPermission, hasAllPermissions, hasAnyPermission, isSubset } from '../src/utils/authorization.js';
+import { requirePermission, requireAnyPermission } from '../src/middleware/permission.middleware.js';
+import { assignRole, RoleError } from '../src/services/role.service.js';
+import { DEFAULT_ROLES } from '../src/config/defaultRoles.js';
 
 // ---------- helpers ----------
 const matches = (doc, query) =>
@@ -37,8 +37,9 @@ function runGuard(guard, user) {
   return { res, nextCalled };
 }
 
-const T1 = 'tenant1';
-const T2 = 'tenant2';
+// Tenant ids look like the real ones: "tn_" + 24 hex characters.
+const T1 = 'tn_aaaaaaaaaaaaaaaaaaaaaaaa';
+const T2 = 'tn_bbbbbbbbbbbbbbbbbbbbbbbb';
 const def = (name) => DEFAULT_ROLES.find((r) => r.name === name);
 const mkRole = (id, tenantId, name) => ({
   _id: id, tenantId, name, nameKey: name.toLowerCase(), isSystem: true, permissions: [...def(name).permissions],

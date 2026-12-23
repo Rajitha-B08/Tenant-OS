@@ -1,6 +1,6 @@
-const { isValidPermission } = require('../config/permissions');
-const { hasAllPermissions, hasAnyPermission } = require('../utils/authorization');
-const { sendError } = require('../utils/apiResponse');
+import { isValidPermission } from '../config/permissions.js';
+import { hasAllPermissions, hasAnyPermission } from '../utils/authorization.js';
+import { sendError } from '../utils/apiResponse.js';
 
 function assertKnownKeys(keys, fnName) {
   if (keys.length === 0) throw new Error(`${fnName}() needs at least one permission`);
@@ -28,15 +28,13 @@ function buildGuard(keys, check) {
 }
 
 /** The user must hold ALL of the listed permissions. */
-function requirePermission(...keys) {
+export function requirePermission(...keys) {
   assertKnownKeys(keys, 'requirePermission');
   return buildGuard(keys, hasAllPermissions);
 }
 
 /** The user must hold AT LEAST ONE of the listed permissions. */
-function requireAnyPermission(...keys) {
+export function requireAnyPermission(...keys) {
   assertKnownKeys(keys, 'requireAnyPermission');
   return buildGuard(keys, hasAnyPermission);
 }
-
-module.exports = { requirePermission, requireAnyPermission };

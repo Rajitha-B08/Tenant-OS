@@ -1,15 +1,10 @@
-/*
- * Input validation for the authentication endpoints.
- * Dependency-free on purpose; can be swapped for express-validator/Zod later.
- * Covers REG-01, REG-02, REG-06 and SEC-04.
- */
-const { sendError } = require('../utils/apiResponse');
-const { MAX_PASSWORD_BYTES } = require('../utils/password');
+import { sendError } from '../utils/apiResponse.js';
+import { MAX_PASSWORD_BYTES } from '../utils/password.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
 
-function validateRegister(req, res, next) {
+export function validateRegister(req, res, next) {
   const body = req.body || {};
   const details = [];
 
@@ -48,7 +43,7 @@ function validateRegister(req, res, next) {
   return next();
 }
 
-function validateLogin(req, res, next) {
+export function validateLogin(req, res, next) {
   const body = req.body || {};
   const details = [];
 
@@ -68,5 +63,3 @@ function validateLogin(req, res, next) {
   req.body = { email, password };
   return next();
 }
-
-module.exports = { validateRegister , validateLogin};

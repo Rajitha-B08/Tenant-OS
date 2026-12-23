@@ -1,6 +1,8 @@
-const { ALL_PERMISSION_KEYS, isValidPermission } = require('./permissions');
+import { ALL_PERMISSION_KEYS, isValidPermission } from './permissions.js';
 
-const DEFAULT_ROLES = Object.freeze([
+export const ADMIN_ROLE_KEY = 'admin';
+
+export const DEFAULT_ROLES = Object.freeze([
   {
     name: 'Admin',
     description: 'Full access to everything in the tenant',
@@ -37,8 +39,3 @@ DEFAULT_ROLES.forEach((role) => {
     throw new Error(`Default role "${role.name}" has unknown permissions: ${unknown.join(', ')}`);
   }
 });
-
-module.exports = {
-  DEFAULT_ROLES,
-  ADMIN_ROLE_KEY: 'admin',
-};
