@@ -86,3 +86,7 @@ A tenant can have optional branding, which the frontend uses for its login page.
 ## Tenant-scoped model factory
 
 `src/models/tenant/index.js` and `src/services/tenantModels.service.js` bind tenant schemas (`User`, `Membership`, `Role`, `AuditLog`, `UsageEvent`) directly to the resolved tenant Mongoose connection from `tenantConnection.service.js`, avoiding global default-connection model leakage and providing idempotent per-connection index initialization.
+
+## Tenant isolation tests
+
+`tests/integration/tenantIsolation.test.js` and `tests/security/crossTenant.test.js` verify per-tenant database read/write isolation, concurrent connection safety, `Host`/`X-Tenant` mismatch rejection (`403 TENANT_MISMATCH`), non-overridable client tenant parameters, and suspended/malformed host rejections.
