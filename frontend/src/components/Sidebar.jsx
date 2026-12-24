@@ -1,13 +1,8 @@
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 import TenantLogo from "./TenantLogo.jsx";
+import { navItems } from "../config/navigation.js";
 import useBranding from "../hooks/useBranding.js";
-
-const navItems = [
-  { label: "Dashboard", to: "/", end: true },
-  { label: "Employees", to: "/employees" },
-  { label: "Settings", to: "/settings" },
-];
 
 const Aside = styled.aside`
   width: 240px;
