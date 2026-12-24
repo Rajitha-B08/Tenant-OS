@@ -1,8 +1,9 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
+import { TENANT_ID_PATTERN } from '../constants/tenant.constants.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const userSchema = new mongoose.Schema(
+export const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
@@ -28,12 +29,12 @@ const userSchema = new mongoose.Schema(
       select: false,
     },
 
-    // Reference to Ajay's tenant model. Adjust `ref` to match his model name.
+    // String, not ObjectId: the tenant registry owns this id and its format.
     tenantId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Tenant',
+      type: String,
       required: [true, 'Tenant is required'],
-      index: true,
+      match: [TENANT_ID_PATTERN, 'Invalid tenant ID format'],
+      immutable: true,
     },
 
     // The user's role (one per user). Permissions are read from the Role, never from the token.
@@ -54,7 +55,7 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// One account per email within a tenant.
+// One account per email within a tenant. Also serves every query that filters by tenantId.
 userSchema.index({ tenantId: 1, email: 1 }, { unique: true });
 
 // Safe JSON output: no password hash, no __v, `_id` exposed as `id`.
@@ -67,5 +68,3 @@ userSchema.set('toJSON', {
     return ret;
   },
 });
-
-module.exports = mongoose.models.User || mongoose.model('User', userSchema);

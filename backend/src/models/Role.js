@@ -1,13 +1,15 @@
-const mongoose = require('mongoose');
-const { isValidPermission } = require('../config/permissions');
+import mongoose from 'mongoose';
+import { isValidPermission } from '../config/permissions.js';
+import { TENANT_ID_PATTERN } from '../constants/tenant.constants.js';
 
-const roleSchema = new mongoose.Schema(
+export const roleSchema = new mongoose.Schema(
   {
+    // String, not ObjectId: the tenant registry owns this id and its format.
     tenantId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Tenant',
+      type: String,
       required: [true, 'Tenant is required'],
-      index: true,
+      match: [TENANT_ID_PATTERN, 'Invalid tenant ID format'],
+      immutable: true,
     },
 
     name: {
@@ -38,10 +40,10 @@ const roleSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-roleSchema.pre('validate', function normalise(next) {
+// An async hook (no `next` callback) works on every Mongoose version, including 9.
+roleSchema.pre('validate', async function normalise() {
   if (typeof this.name === 'string') this.nameKey = this.name.trim().toLowerCase();
   if (Array.isArray(this.permissions)) this.permissions = [...new Set(this.permissions)];
-  next();
 });
 
 // Role names are unique within a tenant, not globally.
@@ -62,5 +64,3 @@ roleSchema.set('toJSON', {
     return ret;
   },
 });
-
-module.exports = mongoose.models.Role || mongoose.model('Role', roleSchema);
