@@ -1,24 +1,24 @@
-const jwt = require('jsonwebtoken');
+import jwt from 'jsonwebtoken';
+import { config } from '../config/env.js';
 
-const ALGORITHM = 'HS256';
-const DEFAULT_EXPIRY = '1h';
-const ISSUER = 'tenantos';
+export const ALGORITHM = 'HS256';
+export const ISSUER = 'tenantos';
 
 function getSecret() {
-  const secret = process.env.JWT_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error('JWT_SECRET must be set in the environment and be at least 32 characters');
+  // config/env.js already rejects a secret shorter than 32 characters.
+  if (!config.jwtSecret) {
+    throw new Error('JWT_SECRET is not set. Add a secret of at least 32 characters to backend/.env');
   }
-  return secret;
+  return config.jwtSecret;
 }
 
 /**
  * Create a signed access token for a user.
- * @param {{ _id: any, tenantId: any }} user
- * @param {string} roleName  display name only; authorization reads the live Role
+ * @param {{ _id: any, tenantId: string }} user
+ * @param {string} roleName  display name only
  * @returns {string}
  */
-function generateToken(user, roleName) {
+export function generateToken(user, roleName) {
   const payload = {
     tenantId: String(user.tenantId),
     role: roleName,
@@ -27,20 +27,18 @@ function generateToken(user, roleName) {
   return jwt.sign(payload, getSecret(), {
     algorithm: ALGORITHM,
     issuer: ISSUER,
-    expiresIn: process.env.JWT_EXPIRES_IN || DEFAULT_EXPIRY,
+    expiresIn: config.jwtExpiresIn,
     subject: String(user._id), // becomes the `sub` claim
   });
 }
 
 /**
- * Verify signature and expiry. The algorithm is pinned so tokens using
- * `alg: none` or a different algorithm are rejected.
+ * Verify signature, expiry, algorithm and issuer. The algorithm is pinned so tokens
+ * using `alg: none` or a different algorithm are rejected.
  * Throws jsonwebtoken errors (TokenExpiredError, JsonWebTokenError) on failure.
  * @param {string} token
  * @returns {object} decoded payload
  */
-function verifyToken(token) {
+export function verifyToken(token) {
   return jwt.verify(token, getSecret(), { algorithms: [ALGORITHM], issuer: ISSUER });
 }
-
-module.exports = { generateToken, verifyToken, ALGORITHM, ISSUER };

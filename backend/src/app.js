@@ -9,6 +9,9 @@ import errorHandler from "./middleware/error.middleware.js";
 import healthRoutes from "./routes/health.routes.js";
 import tenantRoutes from "./routes/tenant.routes.js";
 
+import resolveTenant from "./middleware/tenantResolver.js";
+import authRoutes from "./routes/auth.routes.js";
+
 const app = express();
 
 // Give every request an ID first, so every log and error can use it
@@ -79,6 +82,9 @@ app.use("/api/v1", healthRoutes);
 
 // Tenant routes (the platform route inside needs a platform key, not X-Tenant)
 app.use("/api/v1/tenants", tenantRoutes);
+
+// Authentication: the tenant is resolved first, then login/register/me run inside it
+app.use("/api/v1/auth", resolveTenant, authRoutes);
 
 // 404 handler, then the error handler. These must stay last.
 app.use(notFound);
