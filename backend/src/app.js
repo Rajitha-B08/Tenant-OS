@@ -11,6 +11,10 @@ import tenantRoutes from "./routes/tenant.routes.js";
 
 import resolveTenant from "./middleware/tenantResolver.js";
 import authRoutes from "./routes/auth.routes.js";
+import { roleRouter, userRoleRouter } from "./routes/role.routes.js";
+
+app.use("/api/v1/roles", resolveTenant, roleRouter);
+app.use("/api/v1/users", resolveTenant, userRoleRouter);
 
 const app = express();
 
