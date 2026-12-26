@@ -82,3 +82,15 @@ A tenant can have optional branding, which the frontend uses for its login page.
 - `logoUrl` is `null` or a public `https://` address. Other protocols, addresses with a username or password, IP addresses, `localhost`, `.local`/`.internal` hosts and addresses over 2048 characters are refused.
 - The rules live in `src/utils/branding.js` and are checked in the request validator, in the database model and again when the response is built.
 - `POST /api/v1/tenants` accepts an optional `branding` object. For an existing tenant use `node scripts/setTenantBranding.js <slug> <#RRGGBB> [logoUrl]` (or `--clear`).
+
+## Tenant-scoped model factory
+
+`src/models/tenant/index.js` and `src/services/tenantModels.service.js` bind tenant schemas (`User`, `Membership`, `Role`, `AuditLog`, `UsageEvent`) directly to the resolved tenant Mongoose connection from `tenantConnection.service.js`, avoiding global default-connection model leakage and providing idempotent per-connection index initialization.
+
+## Tenant isolation tests
+
+`tests/integration/tenantIsolation.test.js` and `tests/security/crossTenant.test.js` verify per-tenant database read/write isolation, concurrent connection safety, `Host`/`X-Tenant` mismatch rejection (`403 TENANT_MISMATCH`), non-overridable client tenant parameters, and suspended/malformed host rejections.
+
+## Authentication identity design
+
+Phase 2 begins with `docs/auth-design.md` (ownership gate and token/membership contract) and tenant-scoped `User` and `Membership` schemas (`src/models/tenant/User.js`, `src/models/tenant/Membership.js`) bound strictly per tenant connection.
