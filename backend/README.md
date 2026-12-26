@@ -90,3 +90,7 @@ A tenant can have optional branding, which the frontend uses for its login page.
 ## Tenant isolation tests
 
 `tests/integration/tenantIsolation.test.js` and `tests/security/crossTenant.test.js` verify per-tenant database read/write isolation, concurrent connection safety, `Host`/`X-Tenant` mismatch rejection (`403 TENANT_MISMATCH`), non-overridable client tenant parameters, and suspended/malformed host rejections.
+
+## Authentication identity design
+
+Phase 2 begins with `docs/auth-design.md` (ownership gate and token/membership contract) and tenant-scoped `User` and `Membership` schemas (`src/models/tenant/User.js`, `src/models/tenant/Membership.js`) bound strictly per tenant connection.
