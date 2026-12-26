@@ -209,12 +209,24 @@ export const getTenantConnection = async (tenant, { connector } = {}) => {
     } catch (error) {
       metrics.connectionFailures += 1;
       throw error;
-    } finally {
-      inFlight.delete(tenantId);
     }
   })();
 
   inFlight.set(tenantId, createPromise);
+
+  // Clean up AFTER the promise is stored. .finally() always runs later, even
+  // when the promise has already failed, so a connector that throws at once
+  // can no longer leave a failed promise behind in the map. The check makes
+  // sure only this attempt's own entry is removed, and the final .catch stops
+  // an unhandled rejection from the promise that .finally() creates.
+  createPromise
+    .finally(() => {
+      if (inFlight.get(tenantId) === createPromise) {
+        inFlight.delete(tenantId);
+      }
+    })
+    .catch(() => {});
+
   return createPromise;
 };
 
