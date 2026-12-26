@@ -1,3 +1,5 @@
+import { getSubdomain } from '../utils/getSubdomain';
+
 const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 export class ApiError extends Error {
@@ -10,14 +12,11 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * TEMPORARY tenant identification for local development.
- * Mirrors backend/src/middleware/devTenant.js. Replace with the subdomain-based
- * tenant context once the frontend detection and backend resolution are merged.
- */
+// Tells the backend which tenant the request is for. The tenant comes from the subdomain,
+// for example acme.localhost -> "acme".
 function tenantHeaders() {
-  const devTenantId = import.meta.env.VITE_DEV_TENANT_ID;
-  return devTenantId ? { 'x-tenant-id': devTenantId } : {};
+  const tenant = getSubdomain(window.location.hostname);
+  return tenant ? { 'X-Tenant': tenant } : {};
 }
 
 export async function request(path, { method = 'GET', body, token } = {}) {
