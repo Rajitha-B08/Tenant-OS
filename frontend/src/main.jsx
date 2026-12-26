@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import "./index.css";
 import App from "./App.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import AuthProvider from "./context/AuthProvider.jsx";
 import { TenantProvider } from "./context/TenantProvider.jsx";
 
 createRoot(document.getElementById("root")).render(
@@ -11,7 +12,9 @@ createRoot(document.getElementById("root")).render(
     <ErrorBoundary>
       <BrowserRouter>
         <TenantProvider>
-          <App />
+          <AuthProvider>
+            <App />
+          </AuthProvider>
         </TenantProvider>
       </BrowserRouter>
     </ErrorBoundary>
