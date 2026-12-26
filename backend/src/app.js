@@ -13,10 +13,11 @@ import resolveTenant from "./middleware/tenantResolver.js";
 import authRoutes from "./routes/auth.routes.js";
 import { roleRouter, userRoleRouter } from "./routes/role.routes.js";
 
+const app = express();
+
 app.use("/api/v1/roles", resolveTenant, roleRouter);
 app.use("/api/v1/users", resolveTenant, userRoleRouter);
 
-const app = express();
 
 // Give every request an ID first, so every log and error can use it
 app.use(requestId);
