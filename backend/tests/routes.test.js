@@ -43,11 +43,30 @@ test('PUT /users/:id/role authenticates, checks roles:assign, then validates', (
   assert.equal(runGuard(route, userWith('roles:read')).res.statusCode, 403);
 });
 
-test('no auth or role route is left without authentication, except register and login', () => {
+test('the bootstrap route is guarded by the platform key, and only the right key gets through', () => {
+  const route = routeOf(authRouter, 'post', '/bootstrap-admin');
+  assert.deepEqual(handlerNames(route), ['requirePlatformKey', 'validateRegister', 'bootstrapAdmin']);
+
+  const guard = route.stack[0].handle;
+  const attempt = (key) => {
+    let outcome = 'not called';
+    const req = { get: (name) => (name.toLowerCase() === 'x-platform-key' ? key : undefined) };
+    guard(req, {}, (arg) => { outcome = arg; });
+    return outcome;
+  };
+
+  assert.equal(attempt(undefined).code, 'UNAUTHORIZED');
+  assert.equal(attempt('wrong-key').code, 'UNAUTHORIZED');
+  assert.equal(attempt('Bearer something').code, 'UNAUTHORIZED');
+  assert.equal(attempt(process.env.PLATFORM_ADMIN_KEY), undefined, 'the right key must pass');
+});
+
+test('every auth or role route needs a login or the platform key, except register and login', () => {
   const open = [];
   for (const router of [authRouter, roleRouter, userRoleRouter]) {
     for (const layer of router.stack.filter((l) => l.route)) {
-      if (!layer.route.stack.some((l) => l.name === 'authenticate')) open.push(layer.route.path);
+      const guarded = layer.route.stack.some((l) => l.name === 'authenticate' || l.name === 'requirePlatformKey');
+      if (!guarded) open.push(layer.route.path);
     }
   }
   assert.deepEqual(open.sort(), ['/login', '/register']);

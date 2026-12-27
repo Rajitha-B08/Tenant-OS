@@ -68,7 +68,8 @@ export default function TenantSettingsForm({ initialValues, canEdit, onSave }) {
           onChange={handleChange}
           onBlur={form.handleBlur}
           error={form.errors.name}
-          disabled={disabled}
+          hint="Company name is managed by your TenantOS administrator."
+          disabled
         />
 
         <FormField

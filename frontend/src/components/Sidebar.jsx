@@ -3,6 +3,13 @@ import styled from "styled-components";
 import TenantLogo from "./TenantLogo.jsx";
 import { navItems } from "../config/navigation.js";
 import useBranding from "../hooks/useBranding.js";
+import useAuth from "../hooks/useAuth.js";
+
+const navItems = [
+  { label: "Dashboard", to: "/", end: true, permission: "dashboard:view" },
+  { label: "Employees", to: "/employees", permission: "users:read" },
+  { label: "Settings", to: "/settings", permission: "settings:read" },
+];
 
 const Aside = styled.aside`
   width: 240px;
@@ -57,7 +64,10 @@ const NavItem = styled(NavLink)`
 
 function Sidebar() {
   const { companyName, logoUrl } = useBranding();
+  const { user } = useAuth();
   const displayName = companyName ?? "TenantOS";
+  const permissions = Array.isArray(user?.permissions) ? user.permissions : [];
+  const visibleItems = navItems.filter((item) => permissions.includes(item.permission));
 
   return (
     <Aside>
@@ -65,8 +75,8 @@ function Sidebar() {
         <TenantLogo name={displayName} logoUrl={logoUrl} />
         <BrandName>{displayName}</BrandName>
       </Brand>
-      <Nav>
-        {navItems.map((item) => (
+      <Nav aria-label="Main navigation">
+        {visibleItems.map((item) => (
           <NavItem key={item.to} to={item.to} end={item.end}>
             {item.label}
           </NavItem>

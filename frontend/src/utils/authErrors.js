@@ -28,22 +28,19 @@ export function toFormError(err) {
       break;
 
     case 'ACCOUNT_INACTIVE':
-      formError.message =
-        'This account has been deactivated. Contact your company administrator.';
+      formError.message = 'This account has been deactivated. Contact your company administrator.';
       break;
 
-    case 'TENANT_NOT_RESOLVED':
-      formError.message =
-        "We couldn't identify your company. Check the web address you're using.";
+    case 'NO_ROLE':
+      formError.message = 'Your account has no role yet. Contact your company administrator.';
       break;
 
     case 'FORBIDDEN':
-      formError.message = 
-        "You don't have permission to do that.";
+      formError.message = "You don't have permission to do that.";
       break;
 
     default:
-      break; // network errors and unexpected failures keep their own message
+      break; // REGISTRATION_DISABLED, tenant and network errors already carry a good message
   }
   return formError;
 }
