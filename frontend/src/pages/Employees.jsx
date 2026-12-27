@@ -283,12 +283,6 @@ function Employees() {
         )}
       </Card>
 
-      <Modal open={inviteOpen} title="Invite employee" onClose={() => setInviteOpen(false)}>
-        <p>The invitation form will be built here.</p>
-        <Button variant="secondary" onClick={() => setInviteOpen(false)}>
-          Close
-        </Button>
-      </Modal>
     </div>
   );
 }

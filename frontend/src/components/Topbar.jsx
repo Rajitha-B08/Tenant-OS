@@ -1,9 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import Button from "./ui/Button.jsx";
 import useAuth from "../hooks/useAuth.js";
 import useTenant from "../hooks/useTenant.js";
-import useAuth from "../hooks/useAuth.js";
 
 const Bar = styled.header`
   display: flex;
@@ -50,7 +48,9 @@ const LogoutButton = styled.button`
   font: inherit;
   cursor: pointer;
 
-  &:hover { background: #f3f4f6; }
+  &:hover {
+    background: #f3f4f6;
+  }
 `;
 
 function Topbar() {
@@ -69,7 +69,9 @@ function Topbar() {
       <Actions>
         <Identity>{user?.name ?? user?.email ?? ""}</Identity>
         <TenantBadge>{tenant ?? "No tenant"}</TenantBadge>
-        <LogoutButton type="button" onClick={handleLogout}>Log out</LogoutButton>
+        <LogoutButton type="button" onClick={handleLogout}>
+          Log out
+        </LogoutButton>
       </Actions>
     </Bar>
   );
