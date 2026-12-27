@@ -15,10 +15,6 @@ import { roleRouter, userRoleRouter } from "./routes/role.routes.js";
 
 const app = express();
 
-app.use("/api/v1/roles", resolveTenant, roleRouter);
-app.use("/api/v1/users", resolveTenant, userRoleRouter);
-
-
 // Give every request an ID first, so every log and error can use it
 app.use(requestId);
 
@@ -87,6 +83,10 @@ app.use("/api/v1", healthRoutes);
 
 // Tenant routes (the platform route inside needs a platform key, not X-Tenant)
 app.use("/api/v1/tenants", tenantRoutes);
+
+// Role and user-role APIs: all shared middleware has run before tenant resolution.
+app.use("/api/v1/roles", resolveTenant, roleRouter);
+app.use("/api/v1/users", resolveTenant, userRoleRouter);
 
 // Authentication: the tenant is resolved first, then login/register/me run inside it
 app.use("/api/v1/auth", resolveTenant, authRoutes);

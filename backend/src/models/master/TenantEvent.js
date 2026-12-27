@@ -5,9 +5,10 @@ export const TENANT_EVENT_ACTIONS = Object.freeze([
   "tenant.provisioning.started",
   "tenant.provisioning.completed",
   "tenant.provisioning.failed",
+  "tenant.branding.updated",
 ]);
 
-// Platform-level audit trail for tenant lifecycle events.
+// Platform-level audit trail for tenant lifecycle and branding events.
 // It stores IDs, step names and short codes only. Never error text,
 // connection strings, tokens or personal data.
 const tenantEventSchema = new mongoose.Schema(
@@ -30,6 +31,7 @@ const tenantEventSchema = new mongoose.Schema(
     step: { type: String, maxlength: 64 },
     errorCode: { type: String, maxlength: 64 },
     requestId: { type: String, maxlength: 100 },
+    actorId: { type: String, maxlength: 64 },
   },
   {
     timestamps: { createdAt: true, updatedAt: false },
