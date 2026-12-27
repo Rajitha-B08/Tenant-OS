@@ -94,3 +94,7 @@ A tenant can have optional branding, which the frontend uses for its login page.
 ## Authentication identity design
 
 Phase 2 begins with `docs/auth-design.md` (ownership gate and token/membership contract) and tenant-scoped `User` and `Membership` schemas (`src/models/tenant/User.js`, `src/models/tenant/Membership.js`) bound strictly per tenant connection.
+
+## Tenant authentication service
+
+`src/services/auth.service.js` and `src/controllers/auth.controller.js` implement `scrypt` password hashing, constant-time verification, generic login failures, active tenant membership checks, and audit logging scoped strictly to `req.tenant`.
