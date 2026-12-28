@@ -51,6 +51,9 @@ export function normalizeBranding(branding) {
   return {
     primaryColor,
     primaryHover: darken(primaryColor, 0.15),
+    primaryDark: darken(primaryColor, 0.32),
+    primarySoft: `${primaryColor}18`,
+    primarySurface: `${primaryColor}0d`,
     onPrimary: readableTextColor(primaryColor),
     logoUrl: normalizeLogoUrl(branding?.logoUrl),
   };

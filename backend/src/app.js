@@ -12,6 +12,9 @@ import tenantRoutes from "./routes/tenant.routes.js";
 import resolveTenant from "./middleware/tenantResolver.js";
 import authRoutes from "./routes/auth.routes.js";
 import { roleRouter, userRoleRouter } from "./routes/role.routes.js";
+import employeeRoutes from "./routes/employee.routes.js";
+import attendanceRoutes from "./routes/attendance.routes.js";
+import progressRoutes from "./routes/progress.routes.js";
 
 const app = express();
 
@@ -86,7 +89,10 @@ app.use("/api/v1/tenants", tenantRoutes);
 
 // Role and user-role APIs: all shared middleware has run before tenant resolution.
 app.use("/api/v1/roles", resolveTenant, roleRouter);
+app.use("/api/v1/users", resolveTenant, employeeRoutes);
 app.use("/api/v1/users", resolveTenant, userRoleRouter);
+app.use("/api/v1/attendance", resolveTenant, attendanceRoutes);
+app.use("/api/v1/progress", resolveTenant, progressRoutes);
 
 // Authentication: the tenant is resolved first, then login/register/me run inside it
 app.use("/api/v1/auth", resolveTenant, authRoutes);
