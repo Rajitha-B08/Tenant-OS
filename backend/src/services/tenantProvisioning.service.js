@@ -9,6 +9,7 @@ import {
 } from "./tenantRegistry.service.js";
 import { validateCreateTenant } from "../validators/tenant.validator.js";
 import { DATABASE_NAME_PATTERN } from "../constants/tenant.constants.js";
+import { authProvisioningStep } from "./authProvisioning.service.js";
 
 const TENANT_META_COLLECTION = "tenant_meta";
 
@@ -39,6 +40,7 @@ export const defaultProvisioningSteps = [
       );
     },
   },
+  authProvisioningStep,
   {
     name: "verify-database",
     run: async (tenant) => {

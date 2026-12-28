@@ -42,6 +42,9 @@ export function TenantProvider({ children }) {
     setAttempt((count) => count + 1);
   }, []);
 
+  // Reload tenant metadata after an administrator saves branding settings.
+  const refresh = retry;
+
   const value = useMemo(
     () => ({
       tenant, // tenant name from the subdomain, or null on the root domain
@@ -50,8 +53,9 @@ export function TenantProvider({ children }) {
       loading,
       error,
       retry,
+      refresh,
     }),
-    [tenant, tenantInfo, loading, error, retry]
+    [tenant, tenantInfo, loading, error, retry, refresh]
   );
 
   return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;

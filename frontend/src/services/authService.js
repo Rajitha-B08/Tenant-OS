@@ -1,18 +1,18 @@
-import { request } from './apiClient';
+import { requestData } from './apiClient.js';
 
 export const authService = {
-  // POST /api/auth/register -> { message, user }
+  // POST /auth/register -> { user }
   register({ name, email, password }) {
-    return request('/auth/register', { method: 'POST', body: { name, email, password } });
+    return requestData('/auth/register', { method: 'POST', body: { name, email, password } });
   },
 
-  // POST /api/auth/login -> { message, token, user }
+  // POST /auth/login -> { token, user }
   login({ email, password }) {
-    return request('/auth/login', { method: 'POST', body: { email, password } });
+    return requestData('/auth/login', { method: 'POST', body: { email, password } });
   },
 
-  // GET /api/auth/me -> { user }
+  // GET /auth/me -> { user }  (user includes role and permissions)
   getMe(token) {
-    return request('/auth/me', { token });
+    return requestData('/auth/me', { token });
   },
 };

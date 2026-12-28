@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import TenantSwitcher from "./TenantSwitcher.jsx";
 import Button from "./ui/Button.jsx";
@@ -7,7 +8,8 @@ const Bar = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  gap: 16px;
+  min-height: 64px;
   padding: 0 24px;
   background: #ffffff;
   border-bottom: 1px solid #e5e7eb;
@@ -18,30 +20,36 @@ const Title = styled.span`
   color: #111827;
 `;
 
-const Right = styled.div`
+const Actions = styled.div`
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 `;
 
-const UserName = styled.span`
-  color: #374151;
-  font-size: 0.9rem;
+const Identity = styled.span`
+  color: #4b5563;
+  font-size: 0.875rem;
 `;
 
 function Topbar() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
+  };
 
   return (
     <Bar>
       <Title>Workspace</Title>
-      <Right>
+      <Actions>
         <TenantSwitcher />
-        {user && <UserName>{user.name}</UserName>}
-        <Button variant="secondary" onClick={logout}>
+        <Identity>{user?.name ?? user?.email ?? ""}</Identity>
+        <Button variant="secondary" onClick={handleLogout}>
           Log out
         </Button>
-      </Right>
+      </Actions>
     </Bar>
   );
 }
