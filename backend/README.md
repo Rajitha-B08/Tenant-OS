@@ -98,3 +98,7 @@ Phase 2 begins with `docs/auth-design.md` (ownership gate and token/membership c
 ## Tenant authentication service
 
 `src/services/auth.service.js` and `src/controllers/auth.controller.js` implement `scrypt` password hashing, constant-time verification, generic login failures, active tenant membership checks, and audit logging scoped strictly to `req.tenant`.
+
+## JWT verification middleware
+
+`src/utils/jwt.js` and `src/middleware/auth.middleware.js` verify HS256 Bearer tokens with strict algorithm, expiration, issuer, audience, and claim checks, enforce `tid` matching against `req.tenant.tenantId`, and attach a frozen `req.auth` object.
