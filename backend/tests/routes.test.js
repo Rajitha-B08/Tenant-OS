@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import authRouter from '../src/routes/auth.routes.js';
-import { roleRouter, userRoleRouter } from '../src/routes/role.routes.js';
+import { roleRouter, permissionRouter, userRoleRouter } from '../src/routes/role.routes.js';
 
 const routeOf = (router, method, path) => {
   const layer = router.stack.find((l) => l.route && l.route.path === path && l.route.methods[method]);
@@ -43,6 +43,40 @@ test('PUT /users/:id/role authenticates, checks roles:assign, then validates', (
   assert.equal(runGuard(route, userWith('roles:read')).res.statusCode, 403);
 });
 
+test('POST /roles, PUT /roles/:id and DELETE /roles/:id each demand their own permission', () => {
+  const create = routeOf(roleRouter, 'post', '/');
+  assert.deepEqual(handlerNames(create), ['authenticate', 'permissionGuard', 'validateCreateRole', 'createRole']);
+  assert.equal(runGuard(create, userWith('roles:create')).passed, true);
+  assert.equal(runGuard(create, userWith('roles:update', 'roles:delete', 'roles:read')).res.statusCode, 403);
+
+  const update = routeOf(roleRouter, 'put', '/:id');
+  assert.deepEqual(handlerNames(update), ['authenticate', 'permissionGuard', 'validateUpdateRole', 'updateRole']);
+  assert.equal(runGuard(update, userWith('roles:update')).passed, true);
+  assert.equal(runGuard(update, userWith('roles:create', 'roles:delete')).res.statusCode, 403);
+
+  const remove = routeOf(roleRouter, 'delete', '/:id');
+  assert.deepEqual(handlerNames(remove), ['authenticate', 'permissionGuard', 'validateRoleIdParam', 'deleteRole']);
+  assert.equal(runGuard(remove, userWith('roles:delete')).passed, true);
+  assert.equal(runGuard(remove, userWith('roles:create', 'roles:update')).res.statusCode, 403);
+});
+
+test('GET /permissions needs roles:read', () => {
+  const route = routeOf(permissionRouter, 'get', '/');
+  assert.deepEqual(handlerNames(route), ['authenticate', 'permissionGuard', 'listPermissions']);
+  assert.equal(runGuard(route, userWith('roles:read')).passed, true);
+  assert.equal(runGuard(route, userWith('users:read')).res.statusCode, 403);
+});
+
+test('the user routes keep their guards: list needs users:read, create needs users:invite and an Admin', () => {
+  const list = routeOf(userRoleRouter, 'get', '/');
+  assert.deepEqual(handlerNames(list), ['authenticate', 'permissionGuard', 'listUsers']);
+  assert.equal(runGuard(list, userWith('users:read')).passed, true);
+
+  const create = routeOf(userRoleRouter, 'post', '/');
+  assert.deepEqual(handlerNames(create), ['authenticate', 'permissionGuard', 'requireTenantAdmin', 'validateCreateUser', 'createUser']);
+  assert.equal(runGuard(create, userWith('users:read')).res.statusCode, 403);
+});
+
 test('the bootstrap route is guarded by the platform key, and only the right key gets through', () => {
   const route = routeOf(authRouter, 'post', '/bootstrap-admin');
   assert.deepEqual(handlerNames(route), ['requirePlatformKey', 'validateRegister', 'bootstrapAdmin']);
@@ -63,7 +97,7 @@ test('the bootstrap route is guarded by the platform key, and only the right key
 
 test('every auth or role route needs a login or the platform key, except register and login', () => {
   const open = [];
-  for (const router of [authRouter, roleRouter, userRoleRouter]) {
+  for (const router of [authRouter, roleRouter, permissionRouter, userRoleRouter]) {
     for (const layer of router.stack.filter((l) => l.route)) {
       const guarded = layer.route.stack.some((l) => l.name === 'authenticate' || l.name === 'requirePlatformKey');
       if (!guarded) open.push(layer.route.path);
