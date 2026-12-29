@@ -102,3 +102,7 @@ Phase 2 begins with `docs/auth-design.md` (ownership gate and token/membership c
 ## JWT verification middleware
 
 `src/utils/jwt.js` and `src/middleware/auth.middleware.js` verify HS256 Bearer tokens with strict algorithm, expiration, issuer, audience, and claim checks, enforce `tid` matching against `req.tenant.tenantId`, and attach a frozen `req.auth` object.
+
+## RBAC permission middleware
+
+`src/models/tenant/Role.js` and `src/middleware/rbac.middleware.js` define connection-bound tenant roles and enforce server-side permission/role checks against active tenant memberships before attaching a frozen `req.rbac` context.
