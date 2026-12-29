@@ -69,11 +69,26 @@ export default function Progress() {
   }, [manager]);
 
   const create = async () => {
-    setBusy(true);
     setError('');
 
+    if (!form.userId) {
+      setError('Please select an employee or intern.');
+      return;
+    }
+
+    if (form.title.trim().length < 2) {
+      setError('Please enter a goal title with at least 2 characters.');
+      return;
+    }
+
+    setBusy(true);
+
     try {
-      await peopleService.createProgress(form);
+      await peopleService.createProgress({
+        ...form,
+        userId: form.userId,
+        title: form.title.trim(),
+      });
 
       setForm({
         userId: '',
@@ -133,6 +148,7 @@ export default function Progress() {
               onChange={(event) =>
                 setForm({ ...form, userId: event.target.value })
               }
+              required
             >
               <option value="">Select employee or intern</option>
 
@@ -149,6 +165,9 @@ export default function Progress() {
               onChange={(event) =>
                 setForm({ ...form, title: event.target.value })
               }
+              minLength={2}
+              maxLength={120}
+              required
             />
 
             <textarea
