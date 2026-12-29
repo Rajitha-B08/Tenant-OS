@@ -15,12 +15,16 @@ const Description = styled.p`
   margin: 0;
 `;
 
+const Action = styled.div`
+  margin-top: 16px;
+`;
+
 function EmptyState({ title, description, action }) {
   return (
     <Wrapper>
       <Title>{title}</Title>
       {description && <Description>{description}</Description>}
-      {action}
+      {action && <Action>{action}</Action>}
     </Wrapper>
   );
 }
