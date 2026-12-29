@@ -6,6 +6,9 @@ import { resetTenantConnectionManager } from '../src/services/tenantConnection.s
 import { userSchema } from '../src/models/User.js';
 import { roleSchema } from '../src/models/Role.js';
 
+import { attendanceSchema } from '../src/models/Attendance.js';
+import { progressItemSchema } from '../src/models/ProgressItem.js';
+
 const hex = (ch) => ch.repeat(24);
 const tenantOf = (ch, extra = {}) => ({
   tenantId: `tn_${hex(ch)}`,
@@ -59,14 +62,23 @@ function fakeConnector(options = {}) {
 
 beforeEach(() => resetTenantConnectionManager());
 
-test('builds User and Role from the real schemas on the tenant connection', async () => {
+test('builds all tenant models from the real schemas on the tenant connection', async () => {
   const connector = fakeConnector();
-  const { User, Role } = await getTenantModels(TENANT_A, { connector });
+
+  const { User, Role, Attendance, ProgressItem } =
+    await getTenantModels(TENANT_A, { connector });
 
   const connection = connector.connections.get(TENANT_A.databaseName);
+
   assert.equal(User.schema, userSchema);
   assert.equal(Role.schema, roleSchema);
-  assert.deepEqual(connection.modelCalls.map((c) => c.name), ['User', 'Role']);
+  assert.equal(Attendance.schema, attendanceSchema);
+  assert.equal(ProgressItem.schema, progressItemSchema);
+
+  assert.deepEqual(
+    connection.modelCalls.map((c) => c.name),
+    ['User', 'Role', 'Attendance', 'ProgressItem']
+  );
 });
 
 test('models are built and indexed once per connection, even for repeated and concurrent requests', async () => {
@@ -80,8 +92,8 @@ test('models are built and indexed once per connection, even for repeated and co
   const connection = connector.connections.get(TENANT_A.databaseName);
   assert.equal(first.User, second.User);
   assert.equal(first.User, third.User);
-  assert.equal(connection.modelCalls.length, 2); // one User, one Role
-  assert.equal(connection.initCalls, 2); // one index build each
+  assert.equal(connection.modelCalls.length, 4);
+  assert.equal(connection.initCalls, 4);
   assert.equal(connector.calls.length, 1); // one connection opened
 });
 
@@ -101,7 +113,12 @@ test('a failed index build is reported, not remembered, and retried next time', 
 
   await assert.rejects(getTenantModels(TENANT_A, { connector }), /index build failed/);
   const models = await getTenantModels(TENANT_A, { connector });
-  assert.ok(models.User && models.Role);
+  assert.ok(
+    models.User &&
+    models.Role &&
+    models.Attendance &&
+    models.ProgressItem
+  );
 });
 
 test('a suspended tenant is refused before any database is opened', async () => {

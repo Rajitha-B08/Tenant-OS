@@ -52,6 +52,13 @@ const thenable = (value) => ({
 function fakeConnection() {
   const users = [];
   const roles = [];
+  const Attendance = {
+    init: async () => {},
+  };
+
+  const ProgressItem = {
+    init: async () => {},
+  };
   const User = {
     init: async () => {},
     findOne: (q) => thenable(users.find((u) => matches(u, q)) || null),
@@ -80,7 +87,15 @@ function fakeConnection() {
       return Object.assign(role, update.$set);
     },
   };
-  return { models: { User, Role }, state: { users, roles } };
+  const models = { User, Role, Attendance, ProgressItem };
+
+  return {
+    models,
+    model(name) {
+      return models[name];
+    },
+    state: { users, roles },
+  };
 }
 
 // ---------- the whole stack, wired like production but with fake databases ----------

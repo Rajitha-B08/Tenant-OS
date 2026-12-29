@@ -11,24 +11,51 @@ const matches = (doc, query) => Object.entries(query).every(([k, v]) => String(d
 
 // One fake tenant database. Every open() gives a NEW connection object over the same
 // data, like the real step, which opens a fresh connection each time it runs.
+
 function fakeDatabase({ failWrites = false } = {}) {
   const roles = [];
   const events = [];
   let nextId = 0;
-  const open = () => {
-    const User = { init: async () => { events.push('User.init'); } };
-    const Role = {
-      init: async () => { events.push('Role.init'); },
-      findOneAndUpdate: async (filter, update) => {
-        if (failWrites) throw new Error('write failed');
-        events.push('seed');
-        let role = roles.find((r) => matches(r, filter));
-        if (!role) { role = { _id: ++nextId, ...filter }; roles.push(role); }
-        return Object.assign(role, update.$set);
-      },
-    };
-    return { models: { User, Role } };
+
+  const User = {
+    init: async () => { events.push('User.init'); },
   };
+
+  const Role = {
+    init: async () => { events.push('Role.init'); },
+    findOneAndUpdate: async (filter, update) => {
+      if (failWrites) throw new Error('write failed');
+
+      events.push('seed');
+
+      let role = roles.find((r) => matches(r, filter));
+
+      if (!role) {
+        role = { _id: ++nextId, ...filter };
+        roles.push(role);
+      }
+
+      return Object.assign(role, update.$set);
+    },
+  };
+
+  const Attendance = {
+    init: async () => { events.push('Attendance.init'); },
+  };
+
+  const ProgressItem = {
+    init: async () => { events.push('ProgressItem.init'); },
+  };
+
+  const models = { User, Role, Attendance, ProgressItem };
+
+  const open = () => ({
+    models,
+    model(name) {
+      return models[name];
+    },
+  });
+
   return { roles, events, open };
 }
 
@@ -57,8 +84,12 @@ test('the indexes are built before any role is written', async () => {
   await createAuthProvisioningStep({ openDatabase: db.open }).run(tenantOf('a'));
 
   const firstSeed = db.events.indexOf('seed');
-  assert.ok(db.events.indexOf('User.init') >= 0 && db.events.indexOf('User.init') < firstSeed);
-  assert.ok(db.events.indexOf('Role.init') >= 0 && db.events.indexOf('Role.init') < firstSeed);
+  for (const model of ['User', 'Role', 'Attendance', 'ProgressItem']) {
+    const initIndex = db.events.indexOf(`${model}.init`);
+
+    assert.ok(initIndex >= 0, `${model} indexes should be initialized`);
+    assert.ok(initIndex < firstSeed, `${model} indexes must initialize before roles are seeded`);
+  }
 });
 
 test('running it again is safe and brings the roles back to their definition', async () => {

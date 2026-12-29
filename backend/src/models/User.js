@@ -45,6 +45,12 @@ export const userSchema = new mongoose.Schema(
       index: true,
     },
 
+    department: { type: String, trim: true, maxlength: 80, default: '' },
+    designation: { type: String, trim: true, maxlength: 100, default: '' },
+    employmentType: { type: String, enum: ['employee', 'intern', 'contractor'], default: 'employee' },
+    joiningDate: { type: Date, default: Date.now },
+    mentor: { type: String, trim: true, maxlength: 100, default: '' },
+
     isActive: {
       type: Boolean,
       default: true,

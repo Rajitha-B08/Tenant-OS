@@ -13,7 +13,7 @@ const Content = styled.div`
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: #f3f4f6;
+  background: var(--color-page-bg, #f3f4f6);
 `;
 
 const Main = styled.main`

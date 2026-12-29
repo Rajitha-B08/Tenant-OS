@@ -258,11 +258,18 @@ function Employees() {
             >
               <thead>
                 <tr>
-                  {['Name', 'Email', 'Role', 'Status'].map((heading) => (
+                  {[
+                    'Name',
+                    'Email',
+                    'Role',
+                    'Employment Type',
+                    'Department',
+                    'Status',
+                  ].map((heading) => (
                     <th key={heading} style={cellStyle}>
                       {heading}
                     </th>
-                  ))}
+                  ))} 
                 </tr>
               </thead>
 
@@ -270,8 +277,19 @@ function Employees() {
                 {employees.map((employee) => (
                   <tr key={employee.id}>
                     <td style={cellStyle}>{employee.name}</td>
+
                     <td style={cellStyle}>{employee.email}</td>
+
                     <td style={cellStyle}>{employee.role}</td>
+
+                    <td style={cellStyle}>
+                      {employee.employmentType || 'Not specified'}
+                    </td>
+
+                    <td style={cellStyle}>
+                      {employee.department || 'Not assigned'}
+                    </td>
+
                     <td style={cellStyle}>
                       {employee.isActive ? 'Active' : 'Inactive'}
                     </td>

@@ -8,6 +8,14 @@ export const PERMISSIONS = Object.freeze([
   { key: 'users:update', group: 'Users', description: 'Edit user details' },
   { key: 'users:deactivate', group: 'Users', description: 'Activate or deactivate user accounts' },
 
+  // Attendance and employee development
+  { key: 'attendance:read', group: 'Attendance', description: 'View attendance records' },
+  { key: 'attendance:checkin', group: 'Attendance', description: 'Record your own check-in and check-out' },
+  { key: 'attendance:manage', group: 'Attendance', description: 'Correct and manage employee attendance' },
+  { key: 'journey:read', group: 'Development', description: 'View employee journey and milestones' },
+  { key: 'progress:read', group: 'Development', description: 'View employee progress' },
+  { key: 'progress:manage', group: 'Development', description: 'Create and update employee progress items' },
+
   // Roles
   { key: 'roles:read', group: 'Roles', description: 'View roles and their permissions' },
   { key: 'roles:create', group: 'Roles', description: 'Create custom roles' },
