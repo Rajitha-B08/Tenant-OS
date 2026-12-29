@@ -1,11 +1,9 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import Alert from '../components/ui/Alert.jsx';
-import LoadingState from '../components/ui/LoadingState.jsx';
+import EmployeeList from '../components/employees/EmployeeList.jsx';
 import useAuth from '../hooks/useAuth.js';
 import { employeesService } from '../services/employeesService.js';
 
@@ -232,75 +230,15 @@ function Employees() {
         </Card>
       )}
 
-      <Card>
-        {loading ? (
-          <LoadingState message="Loading employees..." />
-        ) : employees.length === 0 ? (
-          <EmptyState
-            title="No employees yet"
-            description="Add an employee to get started."
-            action={
-              canCreate ? (
-                <Button onClick={() => setShowForm(true)}>
-                  Add employee
-                </Button>
-              ) : null
-            }
-          />
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                textAlign: 'left',
-              }}
-            >
-              <thead>
-                <tr>
-                  {[
-                    'Name',
-                    'Email',
-                    'Role',
-                    'Employment Type',
-                    'Department',
-                    'Status',
-                  ].map((heading) => (
-                    <th key={heading} style={cellStyle}>
-                      {heading}
-                    </th>
-                  ))} 
-                </tr>
-              </thead>
-
-              <tbody>
-                {employees.map((employee) => (
-                  <tr key={employee.id}>
-                    <td style={cellStyle}>{employee.name}</td>
-
-                    <td style={cellStyle}>{employee.email}</td>
-
-                    <td style={cellStyle}>{employee.role}</td>
-
-                    <td style={cellStyle}>
-                      {employee.employmentType || 'Not specified'}
-                    </td>
-
-                    <td style={cellStyle}>
-                      {employee.department || 'Not assigned'}
-                    </td>
-
-                    <td style={cellStyle}>
-                      {employee.isActive ? 'Active' : 'Inactive'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <Card style={{ padding: 0 }}>
+        <EmployeeList
+          employees={employees}
+          loading={loading}
+          emptyAction={
+            canCreate ? <Button onClick={() => setShowForm(true)}>Add employee</Button> : null
+          }
+        />
       </Card>
-
     </div>
   );
 }
@@ -311,11 +249,6 @@ const inputStyle = {
   border: '1px solid #d1d5db',
   borderRadius: 6,
   font: 'inherit',
-};
-
-const cellStyle = {
-  padding: '12px 10px',
-  borderBottom: '1px solid #e5e7eb',
 };
 
 export default Employees;
