@@ -4,6 +4,7 @@ import Card from '../components/ui/Card.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import Alert from '../components/ui/Alert.jsx';
 import EmployeeList from '../components/employees/EmployeeList.jsx';
+import InviteEmployeeModal from '../components/employees/InviteEmployeeModal.jsx';
 import useAuth from '../hooks/useAuth.js';
 import { employeesService } from '../services/employeesService.js';
 
@@ -22,6 +23,7 @@ function Employees() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   // Initial employee and role loading
   useEffect(() => {
@@ -87,6 +89,14 @@ function Employees() {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
+  // The invitation API is not available yet (it is connected in a later step),
+  // so for now nothing is sent and the form shows this message.
+  async function handleInvite() {
+    throw new Error(
+      'Sending invitations is not available yet. The invitation API is not connected.'
+    );
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
 
@@ -124,14 +134,19 @@ function Employees() {
         description="Create and manage the people in your workspace."
         action={
           canCreate ? (
-            <Button
-              onClick={() => {
-                setShowForm((value) => !value);
-                setError('');
-              }}
-            >
-              {showForm ? 'Cancel' : 'Add employee'}
-            </Button>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Button variant="secondary" onClick={() => setInviteOpen(true)}>
+                Invite employee
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowForm((value) => !value);
+                  setError('');
+                }}
+              >
+                {showForm ? 'Cancel' : 'Add employee'}
+              </Button>
+            </div>
           ) : null
         }
       />
@@ -258,6 +273,14 @@ function Employees() {
           }
         />
       </Card>
+
+      {inviteOpen && (
+        <InviteEmployeeModal
+          roles={roles}
+          onClose={() => setInviteOpen(false)}
+          onSubmit={handleInvite}
+        />
+      )}
     </div>
   );
 }
