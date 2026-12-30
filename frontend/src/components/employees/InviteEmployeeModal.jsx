@@ -145,7 +145,7 @@ function InviteEmployeeModal({ roles, onClose, onSubmit }) {
             Cancel
           </Button>
           <Button type="submit" disabled={submitting}>
-            {submitting ? "Sending..." : "Send invitation"}
+            {submitting ? "Creating..." : "Create invitation"}
           </Button>
         </Actions>
       </Form>
