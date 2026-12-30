@@ -1,7 +1,19 @@
-// The sidebar menu. A permission can be added to an item later,
-// so that users without it do not see the link.
+// Navigation items and the permissions required to view each section.
 export const navItems = [
-  { label: "Dashboard", to: "/", end: true },
-  { label: "Employees", to: "/employees" },
-  { label: "Settings", to: "/settings" },
+  {
+    label: "Dashboard",
+    to: "/",
+    end: true,
+    permission: "dashboard:view",
+  },
+  {
+    label: "Employees",
+    to: "/employees",
+    permission: "users:read",
+  },
+  {
+    label: "Settings",
+    to: "/settings",
+    permission: "settings:read",
+  },
 ];

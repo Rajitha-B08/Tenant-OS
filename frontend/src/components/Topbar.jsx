@@ -1,8 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
+import TenantSwitcher from "./TenantSwitcher.jsx";
 import Button from "./ui/Button.jsx";
-import useAuth from "../hooks/useAuth.js";
-import useTenant from "../hooks/useTenant.js";
 import useAuth from "../hooks/useAuth.js";
 
 const Bar = styled.header`
@@ -32,29 +31,7 @@ const Identity = styled.span`
   font-size: 0.875rem;
 `;
 
-const TenantBadge = styled.span`
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: #e0e7ff;
-  color: #3730a3;
-  font-size: 0.875rem;
-  font-weight: 600;
-`;
-
-const LogoutButton = styled.button`
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #374151;
-  padding: 7px 12px;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover { background: #f3f4f6; }
-`;
-
 function Topbar() {
-  const { tenant } = useTenant();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -67,9 +44,11 @@ function Topbar() {
     <Bar>
       <Title>Workspace</Title>
       <Actions>
+        <TenantSwitcher />
         <Identity>{user?.name ?? user?.email ?? ""}</Identity>
-        <TenantBadge>{tenant ?? "No tenant"}</TenantBadge>
-        <LogoutButton type="button" onClick={handleLogout}>Log out</LogoutButton>
+        <Button variant="secondary" onClick={handleLogout}>
+          Log out
+        </Button>
       </Actions>
     </Bar>
   );

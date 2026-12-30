@@ -1,0 +1,10 @@
+import express from 'express';
+import { authenticate } from '../middleware/auth.middleware.js';
+import { requirePermission, requireAnyPermission } from '../middleware/permission.middleware.js';
+import { listAttendance, checkIn, checkOut, adminUpsertAttendance } from '../controllers/attendance.controller.js';
+const router = express.Router();
+router.get('/', authenticate, requireAnyPermission('attendance:read', 'attendance:checkin'), listAttendance);
+router.post('/check-in', authenticate, requirePermission('attendance:checkin'), checkIn);
+router.post('/check-out', authenticate, requirePermission('attendance:checkin'), checkOut);
+router.put('/', authenticate, requirePermission('attendance:manage'), adminUpsertAttendance);
+export default router;

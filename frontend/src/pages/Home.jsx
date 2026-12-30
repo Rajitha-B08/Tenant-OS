@@ -1,24 +1,11 @@
-import PageHeader from "../components/ui/PageHeader.jsx";
-import StatCard from "../components/ui/StatCard.jsx";
-import StatGrid from "../components/ui/StatGrid.jsx";
-import useTenant from "../hooks/useTenant.js";
-
-function Home() {
-  const { tenant, tenantInfo } = useTenant();
-  const tenantName = tenantInfo?.name ?? tenant;
-
-  return (
-    <div>
-      <PageHeader title="Dashboard" description={`Overview for ${tenantName}`} />
-
-      <StatGrid>
-        <StatCard label="Employees" value="—" hint="Will be loaded from the API" />
-        <StatCard label="Pending invitations" value="—" hint="Will be loaded from the API" />
-        <StatCard label="Roles" value="—" hint="Will be loaded from the API" />
-        <StatCard label="API usage" value="—" hint="Will be loaded from the API" />
-      </StatGrid>
-    </div>
-  );
-}
+import { useEffect, useState } from 'react';
+import PageHeader from '../components/ui/PageHeader.jsx'; import StatCard from '../components/ui/StatCard.jsx'; import StatGrid from '../components/ui/StatGrid.jsx'; import useTenant from '../hooks/useTenant.js'; import { peopleService } from '../services/peopleService.js'; import useAuth from '../hooks/useAuth.js';
+function Home(){
+  const {tenant,tenantInfo}=useTenant();
+  const {user}=useAuth();
+  const [summary,setSummary]=useState({total:0,active:0,interns:0,attendance:0});
+  const [people,setPeople]=useState([]);
+  const [error,setError]=useState('');
+  useEffect(()=>{const canReadUsers=(user?.permissions||[]).includes('users:read');const canReadAttendance=(user?.permissions||[]).includes('attendance:read');Promise.all([canReadUsers?peopleService.employees():Promise.resolve({}),canReadAttendance?peopleService.attendance(new Date().toLocaleDateString('en-CA')):Promise.resolve({records:[]})]).then(([e,a])=>{setSummary({total:e.total||0,active:e.active||0,interns:e.interns||0,attendance:(a.records||[]).filter(r=>r.status==='present').length});setPeople((e.employees||[]).slice(0,6));}).catch(e=>setError(e.message));},[user]);const tenantName=tenantInfo?.name??tenant;return <div><PageHeader title="Dashboard" description={`Overview for ${tenantName}`}/><StatGrid><StatCard label="Total employees" value={summary.total}/><StatCard label="Active accounts" value={summary.active}/><StatCard label="Interns" value={summary.interns}/><StatCard label="Present today" value={summary.attendance}/></StatGrid><div style={{marginTop:24}}><PageHeader title="Employee overview" description="Recently added employee accounts."/><div style={{background:'#fff',border:'1px solid #e5e7eb',borderRadius:12,padding:20}}>{error&&<p role="alert">{error}</p>}{people.length===0?<p>No employee records to display.</p>:people.map(p=><div key={p.id} style={{display:'flex',justifyContent:'space-between',padding:'12px 0',borderBottom:'1px solid #eee'}}><span><strong>{p.name}</strong><br/><small>{p.email}</small></span><span>{p.designation||p.role} · {p.employmentType}</span></div>)}</div></div></div>}
 
 export default Home;

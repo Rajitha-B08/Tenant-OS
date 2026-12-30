@@ -44,15 +44,17 @@ function DataTable({
   rows,
   rowKey = "id",
   loading = false,
+  loadingMessage = "Loading...",
   emptyTitle = "Nothing here yet",
   emptyDescription,
+  emptyAction,
 }) {
   if (loading) {
-    return <LoadingState />;
+    return <LoadingState message={loadingMessage} />;
   }
 
   if (!rows || rows.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+    return <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />;
   }
 
   return (

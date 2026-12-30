@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import styled from "styled-components";
 import Button from "../components/ui/Button.jsx";
+import useTenant from "../hooks/useTenant.js";
 import { BASE_DOMAIN, isValidTenantName } from "../utils/getSubdomain.js";
 import { buildTenantUrl } from "../utils/buildTenantUrl.js";
 
@@ -14,6 +16,16 @@ const Subtitle = styled.p`
   margin: 0 0 20px;
   text-align: center;
   color: #6b7280;
+`;
+
+const CurrentNote = styled.p`
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #374151;
 `;
 
 const Form = styled.form`
@@ -55,6 +67,7 @@ const ErrorText = styled.p`
 `;
 
 function SelectTenant() {
+  const { tenant, hasTenant } = useTenant();
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
@@ -63,17 +76,23 @@ function SelectTenant() {
     const tenantName = name.trim().toLowerCase();
 
     if (!isValidTenantName(tenantName)) {
-      setError("Use only letters, numbers and hyphens, for example: acme");
+      setError("Use only letters, numbers and hyphens, at least 3 characters. Example: acme");
       return;
     }
 
-    window.location.href = buildTenantUrl(tenantName, "/login");
+    window.location.href = buildTenantUrl(tenantName, "/");
   };
 
   return (
     <div>
       <Title>Find your workspace</Title>
       <Subtitle>Enter your company's workspace name to continue.</Subtitle>
+
+      {hasTenant && (
+        <CurrentNote>
+          You are currently in <strong>{tenant}</strong>. <Link to="/">Back to dashboard</Link>
+        </CurrentNote>
+      )}
 
       <Form onSubmit={handleSubmit}>
         <InputRow>

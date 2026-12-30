@@ -1,13 +1,15 @@
 import { NavLink } from "react-router-dom";
 import styled from "styled-components";
 import TenantLogo from "./TenantLogo.jsx";
-import { navItems } from "../config/navigation.js";
 import useBranding from "../hooks/useBranding.js";
 import useAuth from "../hooks/useAuth.js";
 
 const navItems = [
   { label: "Dashboard", to: "/", end: true, permission: "dashboard:view" },
   { label: "Employees", to: "/employees", permission: "users:read" },
+  { label: "My Journey", to: "/journey", permission: "journey:read" },
+  { label: "Attendance", to: "/attendance", permission: "attendance:checkin" },
+  { label: "Progress", to: "/progress", permission: "progress:read" },
   { label: "Settings", to: "/settings", permission: "settings:read" },
 ];
 
@@ -16,7 +18,7 @@ const Aside = styled.aside`
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  background: #111827;
+  background: var(--color-primary-dark, #111827);
   color: #ffffff;
 `;
 
@@ -28,7 +30,7 @@ const Brand = styled.div`
   padding: 0 20px;
   font-size: 1.1rem;
   font-weight: 700;
-  border-bottom: 1px solid #1f2937;
+  border-bottom: 1px solid var(--color-primary, #1f2937);
 `;
 
 const BrandName = styled.span`
@@ -52,7 +54,7 @@ const NavItem = styled(NavLink)`
   border-radius: 6px;
 
   &:hover {
-    background: #1f2937;
+    background: var(--color-primary-hover, #1f2937);
     color: #ffffff;
   }
 

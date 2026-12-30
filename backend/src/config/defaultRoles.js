@@ -17,6 +17,12 @@ export const DEFAULT_ROLES = Object.freeze([
       'users:read',
       'users:invite',
       'users:update',
+      'attendance:read',
+      'attendance:checkin',
+      'attendance:manage',
+      'journey:read',
+      'progress:read',
+      'progress:manage',
       'roles:read',
       'settings:read',
       'usage:read',
@@ -27,7 +33,7 @@ export const DEFAULT_ROLES = Object.freeze([
   {
     name: 'Viewer',
     description: 'Read-only access; the default role for new users',
-    permissions: ['dashboard:view', 'users:read', 'usage:read'],
+    permissions: ['dashboard:view', 'users:read', 'attendance:checkin', 'journey:read', 'progress:read', 'usage:read'],
     isDefault: true,
   },
 ]);

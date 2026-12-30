@@ -1,11 +1,10 @@
-
 import { useCallback, useEffect, useState } from 'react';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import Alert from '../components/ui/Alert.jsx';
-import LoadingState from '../components/ui/LoadingState.jsx';
+import EmployeeList from '../components/employees/EmployeeList.jsx';
+import InviteEmployeeModal from '../components/employees/InviteEmployeeModal.jsx';
 import useAuth from '../hooks/useAuth.js';
 import { employeesService } from '../services/employeesService.js';
 
@@ -23,6 +22,8 @@ function Employees() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   // Initial employee and role loading
   useEffect(() => {
@@ -88,6 +89,14 @@ function Employees() {
     setForm((current) => ({ ...current, [name]: value }));
   }
 
+  // The invitation API is not available yet (it is connected in a later step),
+  // so for now nothing is sent and the form shows this message.
+  async function handleInvite() {
+    throw new Error(
+      'Sending invitations is not available yet. The invitation API is not connected.'
+    );
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
 
@@ -125,14 +134,19 @@ function Employees() {
         description="Create and manage the people in your workspace."
         action={
           canCreate ? (
-            <Button
-              onClick={() => {
-                setShowForm((value) => !value);
-                setError('');
-              }}
-            >
-              {showForm ? 'Cancel' : 'Add employee'}
-            </Button>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Button variant="secondary" onClick={() => setInviteOpen(true)}>
+                Invite employee
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowForm((value) => !value);
+                  setError('');
+                }}
+              >
+                {showForm ? 'Cancel' : 'Add employee'}
+              </Button>
+            </div>
           ) : null
         }
       />
@@ -182,17 +196,35 @@ function Employees() {
 
             <label style={{ display: 'grid', gap: 6 }}>
               <span>Initial password</span>
-              <input
-                name="password"
-                type="password"
-                value={form.password}
-                onChange={updateField}
-                minLength={8}
-                maxLength={72}
-                required
-                autoComplete="new-password"
-                style={inputStyle}
-              />
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={form.password}
+                  onChange={updateField}
+                  minLength={8}
+                  maxLength={72}
+                  required
+                  autoComplete="new-password"
+                  style={{ ...inputStyle, flex: 1 }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((previous) => !previous)}
+                  style={{
+                    padding: '8px 14px',
+                    border: '1px solid #d1d5db',
+                    borderRadius: 6,
+                    cursor: 'pointer',
+                    background: '#f9fafb',
+                  }}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+
               <small>
                 Use at least 8 characters. The password is securely hashed
                 before storage.
@@ -232,63 +264,23 @@ function Employees() {
         </Card>
       )}
 
-      <Card>
-        {loading ? (
-          <LoadingState message="Loading employees..." />
-        ) : employees.length === 0 ? (
-          <EmptyState
-            title="No employees yet"
-            description="Add an employee to get started."
-            action={
-              canCreate ? (
-                <Button onClick={() => setShowForm(true)}>
-                  Add employee
-                </Button>
-              ) : null
-            }
-          />
-        ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                textAlign: 'left',
-              }}
-            >
-              <thead>
-                <tr>
-                  {['Name', 'Email', 'Role', 'Status'].map((heading) => (
-                    <th key={heading} style={cellStyle}>
-                      {heading}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-
-              <tbody>
-                {employees.map((employee) => (
-                  <tr key={employee.id}>
-                    <td style={cellStyle}>{employee.name}</td>
-                    <td style={cellStyle}>{employee.email}</td>
-                    <td style={cellStyle}>{employee.role}</td>
-                    <td style={cellStyle}>
-                      {employee.isActive ? 'Active' : 'Inactive'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <Card style={{ padding: 0 }}>
+        <EmployeeList
+          employees={employees}
+          loading={loading}
+          emptyAction={
+            canCreate ? <Button onClick={() => setShowForm(true)}>Add employee</Button> : null
+          }
+        />
       </Card>
 
-      <Modal open={inviteOpen} title="Invite employee" onClose={() => setInviteOpen(false)}>
-        <p>The invitation form will be built here.</p>
-        <Button variant="secondary" onClick={() => setInviteOpen(false)}>
-          Close
-        </Button>
-      </Modal>
+      {inviteOpen && (
+        <InviteEmployeeModal
+          roles={roles}
+          onClose={() => setInviteOpen(false)}
+          onSubmit={handleInvite}
+        />
+      )}
     </div>
   );
 }
@@ -299,11 +291,6 @@ const inputStyle = {
   border: '1px solid #d1d5db',
   borderRadius: 6,
   font: 'inherit',
-};
-
-const cellStyle = {
-  padding: '12px 10px',
-  borderBottom: '1px solid #e5e7eb',
 };
 
 export default Employees;
