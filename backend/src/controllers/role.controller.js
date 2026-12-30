@@ -1,6 +1,13 @@
 import { getTenantModels } from '../utils/tenantModels.js';
 import { sendError, sendSuccess } from '../utils/apiResponse.js';
-import { assignRole, RoleError } from '../services/role.service.js';
+import {
+  assignRole,
+  createRole as createRoleRecord,
+  updateRole as updateRoleRecord,
+  deleteRole as deleteRoleRecord,
+  listPermissionGroups,
+  RoleError,
+} from '../services/role.service.js';
 
 // A route mounted without resolveTenant is a programming mistake: fail loudly.
 function requireTenant(req) {
@@ -20,6 +27,15 @@ const toPublicRole = (role) => ({
   isDefault: role.isDefault,
 });
 
+// Expected failures keep their own code; a Mongoose validation failure is the caller's input.
+function handleFailure(err, res, next) {
+  if (err instanceof RoleError) return sendError(res, err.status, err.code, err.message);
+  if (err && err.name === 'ValidationError') return sendError(res, 400, 'VALIDATION_ERROR', 'Invalid role data');
+  return next(err);
+}
+
+const difference = (from, without) => from.filter((key) => !without.includes(key));
+
 /**
  * Builds the handlers. `getModels` can be replaced in tests; production code uses the
  * default and imports the ready-made handlers below.
@@ -34,6 +50,83 @@ export function createRoleController({ getModels = getTenantModels } = {}) {
       return sendSuccess(res, 200, { roles: roles.map(toPublicRole) });
     } catch (err) {
       return next(err);
+    }
+  }
+
+  // GET /api/v1/permissions  (roles:read): the catalogue, grouped, for the permission toggles
+  function listPermissions(req, res) {
+    return sendSuccess(res, 200, { groups: listPermissionGroups(req.user.permissions) });
+  }
+
+  // POST /api/v1/roles  (roles:create)
+  async function createRole(req, res, next) {
+    try {
+      const tenant = requireTenant(req);
+      const role = await createRoleRecord(await getModels(tenant), {
+        tenantId: tenant.tenantId,
+        actor: req.user,
+        input: req.body,
+      });
+
+      console.info('[audit] role created', {
+        actorId: String(req.user.id),
+        roleId: String(role._id),
+        name: role.name,
+        permissions: [...role.permissions],
+      });
+
+      return sendSuccess(res, 201, { role: toPublicRole(role) });
+    } catch (err) {
+      return handleFailure(err, res, next);
+    }
+  }
+
+  // PUT /api/v1/roles/:id  (roles:update)
+  async function updateRole(req, res, next) {
+    try {
+      const tenant = requireTenant(req);
+      const { role, before, usersAffected } = await updateRoleRecord(await getModels(tenant), {
+        tenantId: tenant.tenantId,
+        actor: req.user,
+        roleId: req.params.id,
+        changes: req.body,
+      });
+
+      console.info('[audit] role updated', {
+        actorId: String(req.user.id),
+        roleId: String(role._id),
+        from: before.name,
+        to: role.name,
+        added: difference(role.permissions, before.permissions),
+        removed: difference(before.permissions, role.permissions),
+        usersAffected,
+      });
+
+      return sendSuccess(res, 200, { role: toPublicRole(role), usersAffected });
+    } catch (err) {
+      return handleFailure(err, res, next);
+    }
+  }
+
+  // DELETE /api/v1/roles/:id  (roles:delete)
+  async function deleteRole(req, res, next) {
+    try {
+      const tenant = requireTenant(req);
+      const { role } = await deleteRoleRecord(await getModels(tenant), {
+        tenantId: tenant.tenantId,
+        actor: req.user,
+        roleId: req.params.id,
+      });
+
+      console.info('[audit] role deleted', {
+        actorId: String(req.user.id),
+        roleId: String(role._id),
+        name: role.name,
+      });
+
+      return sendSuccess(res, 200, { deleted: true, id: role._id });
+    } catch (err) {
+      return handleFailure(err, res, next);
     }
   }
 
@@ -68,7 +161,7 @@ export function createRoleController({ getModels = getTenantModels } = {}) {
     }
   }
 
-  return { listRoles, assignUserRole };
+  return { listRoles, listPermissions, createRole, updateRole, deleteRole, assignUserRole };
 }
 
-export const { listRoles, assignUserRole } = createRoleController();
+export const { listRoles, listPermissions, createRole, updateRole, deleteRole, assignUserRole } = createRoleController();

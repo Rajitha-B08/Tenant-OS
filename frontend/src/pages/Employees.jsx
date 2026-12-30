@@ -21,6 +21,7 @@ function Employees() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   // Initial employee and role loading
   useEffect(() => {
@@ -180,17 +181,35 @@ function Employees() {
 
             <label style={{ display: 'grid', gap: 6 }}>
               <span>Initial password</span>
-              <input
-                name="password"
-                type="password"
-                value={form.password}
-                onChange={updateField}
-                minLength={8}
-                maxLength={72}
-                required
-                autoComplete="new-password"
-                style={inputStyle}
-              />
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={form.password}
+                  onChange={updateField}
+                  minLength={8}
+                  maxLength={72}
+                  required
+                  autoComplete="new-password"
+                  style={{ ...inputStyle, flex: 1 }}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((previous) => !previous)}
+                  style={{
+                    padding: '8px 14px',
+                    border: '1px solid #d1d5db',
+                    borderRadius: 6,
+                    cursor: 'pointer',
+                    background: '#f9fafb',
+                  }}
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+
               <small>
                 Use at least 8 characters. The password is securely hashed
                 before storage.
