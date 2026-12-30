@@ -106,3 +106,7 @@ Phase 2 begins with `docs/auth-design.md` (ownership gate and token/membership c
 ## RBAC permission middleware
 
 `src/models/tenant/Role.js` and `src/middleware/rbac.middleware.js` define connection-bound tenant roles and enforce server-side permission/role checks against active tenant memberships before attaching a frozen `req.rbac` context.
+
+## RBAC routes
+
+`src/routes/rbac.routes.js` exposes tenant-scoped role listing, role creation, and membership role assignment guarded by `requirePermission` and audited per tenant.
