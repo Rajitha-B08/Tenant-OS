@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import styled from "styled-components";
 import Badge from "../ui/Badge.jsx";
 import DataTable from "../ui/DataTable.jsx";
+import StatusBadge from "./StatusBadge.jsx";
+import { getEmployeeStatus } from "../../utils/employeeStatus.js";
 
 const Toolbar = styled.div`
   display: flex;
@@ -66,11 +68,7 @@ const columns = [
   {
     key: "status",
     header: "Status",
-    render: (employee) => (
-      <Badge tone={employee.isActive ? "success" : "neutral"}>
-        {employee.isActive ? "Active" : "Inactive"}
-      </Badge>
-    ),
+    render: (employee) => <StatusBadge employee={employee} />,
   },
 ];
 
@@ -87,11 +85,20 @@ function EmployeeList({ employees, loading, emptyAction }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
 
+  // The status filter only offers the statuses that exist in the list
+  const statusOptions = useMemo(() => {
+    const options = new Map();
+    employees.forEach((employee) => {
+      const { key, label } = getEmployeeStatus(employee);
+      options.set(key, label);
+    });
+    return [...options.entries()];
+  }, [employees]);
+
   const visibleEmployees = useMemo(
     () =>
       employees.filter((employee) => {
-        const statusMatches =
-          status === "all" || (status === "active" ? employee.isActive : !employee.isActive);
+        const statusMatches = status === "all" || getEmployeeStatus(employee).key === status;
         return statusMatches && matchesSearch(employee, search);
       }),
     [employees, search, status]
@@ -117,8 +124,11 @@ function EmployeeList({ employees, loading, emptyAction }) {
               aria-label="Filter by status"
             >
               <option value="all">All statuses</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              {statusOptions.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
             </StatusFilter>
           </Controls>
           <Count>
