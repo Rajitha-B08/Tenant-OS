@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 import authRouter from '../src/routes/auth.routes.js';
 import { roleRouter, permissionRouter, userRoleRouter } from '../src/routes/role.routes.js';
+import employeeRouter from '../src/routes/employee.routes.js';
 
 const routeOf = (router, method, path) => {
   const layer = router.stack.find((l) => l.route && l.route.path === path && l.route.methods[method]);
@@ -67,13 +68,15 @@ test('GET /permissions needs roles:read', () => {
   assert.equal(runGuard(route, userWith('users:read')).res.statusCode, 403);
 });
 
-test('the user routes keep their guards: list needs users:read, create needs users:invite and an Admin', () => {
-  const list = routeOf(userRoleRouter, 'get', '/');
-  assert.deepEqual(handlerNames(list), ['authenticate', 'permissionGuard', 'listUsers']);
+test('the employee routes keep their guards: list needs users:read and invitations need users:invite', () => {
+  const list = routeOf(employeeRouter, 'get', '/');
+  assert.deepEqual(handlerNames(list), ['authenticate', 'permissionGuard', 'listEmployees']);
   assert.equal(runGuard(list, userWith('users:read')).passed, true);
+  assert.equal(runGuard(list, userWith('users:invite')).res.statusCode, 403);
 
-  const create = routeOf(userRoleRouter, 'post', '/');
-  assert.deepEqual(handlerNames(create), ['authenticate', 'permissionGuard', 'requireTenantAdmin', 'validateCreateUser', 'createUser']);
+  const create = routeOf(employeeRouter, 'post', '/invitations');
+  assert.deepEqual(handlerNames(create), ['authenticate', 'permissionGuard', 'createInvitation']);
+  assert.equal(runGuard(create, userWith('users:invite')).passed, true);
   assert.equal(runGuard(create, userWith('users:read')).res.statusCode, 403);
 });
 

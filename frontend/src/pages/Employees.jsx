@@ -91,10 +91,20 @@ function Employees() {
 
   // The invitation API is not available yet (it is connected in a later step),
   // so for now nothing is sent and the form shows this message.
-  async function handleInvite() {
-    throw new Error(
-      'Sending invitations is not available yet. The invitation API is not connected.'
+  async function handleInvite(details) {
+    setError('');
+    setSuccess('');
+
+    const result = await employeesService.invite(
+      details,
+      token
     );
+
+    setSuccess(
+      `Invitation created for ${result.invitation.email}.`
+    );
+
+    await loadEmployees();
   }
 
   async function handleSubmit(event) {

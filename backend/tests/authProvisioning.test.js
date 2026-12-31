@@ -47,7 +47,11 @@ function fakeDatabase({ failWrites = false } = {}) {
     init: async () => { events.push('ProgressItem.init'); },
   };
 
-  const models = { User, Role, Attendance, ProgressItem };
+  const Invitation = {
+    init: async () => { events.push('Invitation.init'); },
+  };
+
+  const models = { User, Role, Attendance, ProgressItem, Invitation };
 
   const open = () => ({
     models,
@@ -84,7 +88,7 @@ test('the indexes are built before any role is written', async () => {
   await createAuthProvisioningStep({ openDatabase: db.open }).run(tenantOf('a'));
 
   const firstSeed = db.events.indexOf('seed');
-  for (const model of ['User', 'Role', 'Attendance', 'ProgressItem']) {
+  for (const model of ['User', 'Role', 'Attendance', 'ProgressItem' , 'Invitation']) {
     const initIndex = db.events.indexOf(`${model}.init`);
 
     assert.ok(initIndex >= 0, `${model} indexes should be initialized`);

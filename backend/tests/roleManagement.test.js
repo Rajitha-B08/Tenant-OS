@@ -169,7 +169,7 @@ test('the permission list is the whole catalogue in groups, all grantable for an
 
   assert.equal(res.statusCode, 200);
   const { groups } = res.body.data;
-  assert.deepEqual(groups.map((g) => g.name), ['Dashboard', 'Users', 'Roles', 'Settings', 'Billing']);
+  assert.deepEqual(groups.map((g) => g.name), ['Dashboard','Users','Attendance','Development','Roles','Settings','Billing',]);
   const all = groups.flatMap((g) => g.permissions);
   assert.deepEqual(all.map((p) => p.key).sort(), [...ALL_PERMISSION_KEYS].sort());
   assert.ok(all.every((p) => p.grantable === true && typeof p.description === 'string'));

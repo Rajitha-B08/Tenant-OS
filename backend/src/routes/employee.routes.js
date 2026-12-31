@@ -1,9 +1,35 @@
 import express from 'express';
+
 import { authenticate } from '../middleware/auth.middleware.js';
-import { requirePermission } from '../middleware/permission.middleware.js';
-import { listProgress, createProgress, updateProgress } from '../controllers/progress.controller.js';
+
+import {
+  requirePermission,
+} from '../middleware/permission.middleware.js';
+
+import {
+  listEmployees,
+} from '../controllers/employee.controller.js';
+
+import {
+  createInvitation,
+} from '../controllers/invitation.controller.js';
+
 const router = express.Router();
-router.get('/', authenticate, requirePermission('progress:read'), listProgress);
-router.post('/', authenticate, requirePermission('progress:manage'), createProgress);
-router.patch('/:id', authenticate, requirePermission('progress:manage'), updateProgress);
+
+// GET /api/v1/users
+router.get(
+  '/',
+  authenticate,
+  requirePermission('users:read'),
+  listEmployees
+);
+
+// POST /api/v1/users/invitations
+router.post(
+  '/invitations',
+  authenticate,
+  requirePermission('users:invite'),
+  createInvitation
+);
+
 export default router;
