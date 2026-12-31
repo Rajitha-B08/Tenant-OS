@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
@@ -7,8 +7,12 @@ import EmployeeList from '../components/employees/EmployeeList.jsx';
 import InviteEmployeeModal from '../components/employees/InviteEmployeeModal.jsx';
 import useAuth from '../hooks/useAuth.js';
 import { employeesService } from '../services/employeesService.js';
+import { normalizeEmployees } from '../utils/normalizeEmployees.js';
 
 const initialForm = { name: '', email: '', password: '', roleId: '' };
+
+// The most employees one request asks for
+const PAGE_LIMIT = 100;
 
 function Employees() {
   const { token, user } = useAuth();
@@ -24,6 +28,26 @@ function Employees() {
   const [success, setSuccess] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [total, setTotal] = useState(0);
+  const [loadError, setLoadError] = useState('');
+
+  // Loads employees and roles. It throws when the request fails, so the caller decides what to show.
+  const loadEmployees = useCallback(async () => {
+    const [employeeData, roleData] = await Promise.all([
+      employeesService.list(token, { limit: PAGE_LIMIT }),
+      employeesService.listRoles(token),
+    ]);
+
+    // The list API sends either "employees" or "users"
+    const items = employeeData.employees ?? employeeData.users ?? [];
+    const availableRoles = roleData.roles || [];
+
+    setEmployees(items);
+    setTotal(employeeData.pagination?.total ?? employeeData.total ?? items.length);
+    setRoles(availableRoles);
+
+    return availableRoles;
+  }, [token]);
 
   // Initial employee and role loading
   useEffect(() => {
@@ -31,17 +55,9 @@ function Employees() {
 
     async function fetchInitialData() {
       try {
-        const [employeeData, roleData] = await Promise.all([
-          employeesService.list(token),
-          employeesService.listRoles(token),
-        ]);
+        const availableRoles = await loadEmployees();
 
         if (!active) return;
-
-        const availableRoles = roleData.roles || [];
-
-        setEmployees(employeeData.employees || []);
-        setRoles(availableRoles);
 
         setForm((current) => ({
           ...current,
@@ -53,7 +69,7 @@ function Employees() {
         }));
       } catch (err) {
         if (active) {
-          setError(err.message || 'Unable to load employees.');
+          setLoadError(err.message || 'Unable to load employees.');
         }
       } finally {
         if (active) {
@@ -67,30 +83,36 @@ function Employees() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [loadEmployees]);
 
-  // Refresh employee list after creating an employee
-  const loadEmployees = useCallback(async () => {
+  async function handleRetry() {
+    setLoadError('');
+    setLoading(true);
+
     try {
-      const [employeeData, roleData] = await Promise.all([
-        employeesService.list(token),
-        employeesService.listRoles(token),
-      ]);
-
-      setEmployees(employeeData.employees || []);
-      setRoles(roleData.roles || []);
+      await loadEmployees();
     } catch (err) {
-      setError(err.message || 'Unable to refresh employees.');
+      setLoadError(err.message || 'Unable to load employees.');
+    } finally {
+      setLoading(false);
     }
-  }, [token]);
+  }
+
+  // Refreshes the list after a change. A failed refresh must not look like a failed change.
+  function refreshEmployees() {
+    return loadEmployees().catch((err) => {
+      setError(err.message || 'Unable to refresh employees.');
+    });
+  }
+
+  const displayEmployees = useMemo(() => normalizeEmployees(employees, roles), [employees, roles]);
 
   function updateField(event) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
   }
 
-  // The invitation API is not available yet (it is connected in a later step),
-  // so for now nothing is sent and the form shows this message.
+  // Sends the invitation. If it fails, the form shows the error message from the server.
   async function handleInvite(details) {
     setError('');
     setSuccess('');
@@ -104,7 +126,7 @@ function Employees() {
       `Invitation created for ${result.invitation.email}.`
     );
 
-    await loadEmployees();
+    await refreshEmployees();
   }
 
   async function handleSubmit(event) {
@@ -129,7 +151,7 @@ function Employees() {
 
       setShowForm(false);
 
-      await loadEmployees();
+      await refreshEmployees();
     } catch (err) {
       setError(err.message || 'Unable to create employee.');
     } finally {
@@ -161,6 +183,14 @@ function Employees() {
         }
       />
 
+      {loadError && (
+        <Alert tone="error">
+          {loadError}{' '}
+          <Button variant="secondary" onClick={handleRetry}>
+            Try again
+          </Button>
+        </Alert>
+      )}
       {error && <Alert tone="error">{error}</Alert>}
       {success && <Alert tone="success">{success}</Alert>}
 
@@ -276,13 +306,19 @@ function Employees() {
 
       <Card style={{ padding: 0 }}>
         <EmployeeList
-          employees={employees}
+          employees={displayEmployees}
           loading={loading}
           emptyAction={
             canCreate ? <Button onClick={() => setShowForm(true)}>Add employee</Button> : null
           }
         />
       </Card>
+
+      {total > employees.length && (
+        <p style={{ color: '#6b7280', fontSize: '0.875rem' }}>
+          Showing the first {employees.length} of {total} employees.
+        </p>
+      )}
 
       {inviteOpen && (
         <InviteEmployeeModal
