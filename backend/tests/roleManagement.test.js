@@ -538,3 +538,58 @@ test('unexpected failures go to the error handler, not to the client', async () 
   assert.equal(res.statusCode, null);
   assert.equal(nextArg, boom);
 });
+
+// =====================================================================
+// list roles
+// =====================================================================
+test('an Admin can list tenant roles in name order without internal database fields', async () => {
+  const { w, call, adminToken } = company();
+
+  w.a.addRole({
+    name: 'Support',
+    description: 'Support team',
+    permissions: ['users:read'],
+  });
+
+  w.a.addRole({
+    name: 'Auditor',
+    description: 'Read-only review',
+    permissions: ['dashboard:view'],
+  });
+
+  const { res } = await call.list(adminToken);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+
+  assert.deepEqual(
+    res.body.data.roles.map((role) => role.name),
+    [
+      'Admin',
+      'Auditor',
+      'Manager',
+      'Role Editor',
+      'Support',
+      'Viewer',
+    ]
+  );
+
+  for (const role of res.body.data.roles) {
+    assert.deepEqual(
+      Object.keys(role).sort(),
+      [
+        'description',
+        'id',
+        'isDefault',
+        'isSystem',
+        'name',
+        'permissions',
+      ]
+    );
+
+    assert.equal(Object.hasOwn(role, 'nameKey'), false);
+  }
+
+  // Tenant B must remain unaffected.
+  assert.equal(w.b.roles.length, 3);
+});
