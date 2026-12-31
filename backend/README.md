@@ -110,3 +110,7 @@ Phase 2 begins with `docs/auth-design.md` (ownership gate and token/membership c
 ## RBAC routes
 
 `src/routes/rbac.routes.js` exposes tenant-scoped role listing, role creation, and membership role assignment guarded by `requirePermission` and audited per tenant.
+
+## Auth integration tests
+
+`tests/auth.integration.test.js` verifies Bearer JWT rejection (missing, expired, tampered), cross-tenant token replay protection (`403`), per-tenant role isolation, and suspended-tenant enforcement.
