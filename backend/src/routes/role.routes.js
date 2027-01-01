@@ -16,7 +16,7 @@ import {
   deleteRole,
   assignUserRole,
 } from '../controllers/role.controller.js';
-import { createUser } from '../controllers/users.controller.js';
+import { createUser, listUsers } from '../controllers/users.controller.js';
 import { sendError } from '../utils/apiResponse.js';
 
 function requireTenantAdmin(req, res, next) {
@@ -39,6 +39,7 @@ permissionRouter.get('/', authenticate, requirePermission('roles:read'), listPer
 
 // Mounted at /api/v1/users
 export const userRoleRouter = express.Router();
+userRoleRouter.get('/', authenticate, requirePermission('users:read'), listUsers);
 userRoleRouter.post('/', authenticate, requirePermission('users:invite'), requireTenantAdmin, validateCreateUser, createUser);
 userRoleRouter.put(
   '/:id/role',
