@@ -169,7 +169,7 @@ test('the permission list is the whole catalogue in groups, all grantable for an
 
   assert.equal(res.statusCode, 200);
   const { groups } = res.body.data;
-  assert.deepEqual(groups.map((g) => g.name), ['Dashboard', 'Users', 'Roles', 'Settings', 'Billing']);
+  assert.deepEqual(groups.map((g) => g.name), ['Dashboard','Users','Attendance','Development','Roles','Settings','Billing',]);
   const all = groups.flatMap((g) => g.permissions);
   assert.deepEqual(all.map((p) => p.key).sort(), [...ALL_PERMISSION_KEYS].sort());
   assert.ok(all.every((p) => p.grantable === true && typeof p.description === 'string'));
@@ -537,4 +537,59 @@ test('unexpected failures go to the error handler, not to the client', async () 
   const { res, nextArg } = await run([setUser, validateCreateRole, broken.createRole], { body: { name: 'Fine', permissions: [] } });
   assert.equal(res.statusCode, null);
   assert.equal(nextArg, boom);
+});
+
+// =====================================================================
+// list roles
+// =====================================================================
+test('an Admin can list tenant roles in name order without internal database fields', async () => {
+  const { w, call, adminToken } = company();
+
+  w.a.addRole({
+    name: 'Support',
+    description: 'Support team',
+    permissions: ['users:read'],
+  });
+
+  w.a.addRole({
+    name: 'Auditor',
+    description: 'Read-only review',
+    permissions: ['dashboard:view'],
+  });
+
+  const { res } = await call.list(adminToken);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+
+  assert.deepEqual(
+    res.body.data.roles.map((role) => role.name),
+    [
+      'Admin',
+      'Auditor',
+      'Manager',
+      'Role Editor',
+      'Support',
+      'Viewer',
+    ]
+  );
+
+  for (const role of res.body.data.roles) {
+    assert.deepEqual(
+      Object.keys(role).sort(),
+      [
+        'description',
+        'id',
+        'isDefault',
+        'isSystem',
+        'name',
+        'permissions',
+      ]
+    );
+
+    assert.equal(Object.hasOwn(role, 'nameKey'), false);
+  }
+
+  // Tenant B must remain unaffected.
+  assert.equal(w.b.roles.length, 3);
 });

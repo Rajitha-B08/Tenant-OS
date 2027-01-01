@@ -3,6 +3,7 @@ import styled from "styled-components";
 import Alert from "../ui/Alert.jsx";
 import Button from "../ui/Button.jsx";
 import Modal from "../ui/Modal.jsx";
+import { getInviteErrors } from "../../utils/inviteErrors.js";
 
 const Form = styled.form`
   display: grid;
@@ -92,7 +93,10 @@ function InviteEmployeeModal({ roles, onClose, onSubmit }) {
       await onSubmit({ email: values.email.trim().toLowerCase(), roleId: values.roleId });
       onClose();
     } catch (error) {
-      setSubmitError(error.message || "Could not send the invitation.");
+      const { fieldErrors, message } = getInviteErrors(error);
+
+      setErrors(fieldErrors);
+      setSubmitError(message);
     } finally {
       setSubmitting(false);
     }
@@ -145,7 +149,7 @@ function InviteEmployeeModal({ roles, onClose, onSubmit }) {
             Cancel
           </Button>
           <Button type="submit" disabled={submitting}>
-            {submitting ? "Sending..." : "Send invitation"}
+            {submitting ? "Creating..." : "Create invitation"}
           </Button>
         </Actions>
       </Form>

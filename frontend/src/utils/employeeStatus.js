@@ -1,6 +1,7 @@
 export const EMPLOYEE_STATUSES = {
   active: { label: "Active", tone: "success" },
   invited: { label: "Invited", tone: "warning" },
+  pending: { label: "Pending", tone: "warning" },
   suspended: { label: "Suspended", tone: "danger" },
   inactive: { label: "Inactive", tone: "neutral" },
   disabled: { label: "Disabled", tone: "neutral" },

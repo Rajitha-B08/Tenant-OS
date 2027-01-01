@@ -59,6 +59,11 @@ function fakeConnection() {
   const ProgressItem = {
     init: async () => {},
   };
+
+  const Invitation = {
+    init: async () => {},
+  };
+
   const User = {
     init: async () => {},
     findOne: (q) => thenable(users.find((u) => matches(u, q)) || null),
@@ -87,7 +92,7 @@ function fakeConnection() {
       return Object.assign(role, update.$set);
     },
   };
-  const models = { User, Role, Attendance, ProgressItem };
+  const models = { User, Role, Attendance, ProgressItem, Invitation };
 
   return {
     models,

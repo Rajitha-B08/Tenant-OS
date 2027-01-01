@@ -8,6 +8,7 @@ import { roleSchema } from '../src/models/Role.js';
 
 import { attendanceSchema } from '../src/models/Attendance.js';
 import { progressItemSchema } from '../src/models/ProgressItem.js';
+import { invitationSchema } from '../src/models/Invitation.js';
 
 const hex = (ch) => ch.repeat(24);
 const tenantOf = (ch, extra = {}) => ({
@@ -65,10 +66,17 @@ beforeEach(() => resetTenantConnectionManager());
 test('builds all tenant models from the real schemas on the tenant connection', async () => {
   const connector = fakeConnector();
 
-  const { User, Role, Attendance, ProgressItem } =
-    await getTenantModels(TENANT_A, { connector });
+  const {
+    User,
+    Role,
+    Attendance,
+    ProgressItem,
+    Invitation,
+  } = await getTenantModels(TENANT_A, { connector });
 
   const connection = connector.connections.get(TENANT_A.databaseName);
+
+  assert.equal(Invitation.schema, invitationSchema);
 
   assert.equal(User.schema, userSchema);
   assert.equal(Role.schema, roleSchema);
@@ -77,7 +85,13 @@ test('builds all tenant models from the real schemas on the tenant connection', 
 
   assert.deepEqual(
     connection.modelCalls.map((c) => c.name),
-    ['User', 'Role', 'Attendance', 'ProgressItem']
+    [
+      'User',
+      'Role',
+      'Attendance',
+      'ProgressItem',
+      'Invitation',
+    ]
   );
 });
 
@@ -92,8 +106,8 @@ test('models are built and indexed once per connection, even for repeated and co
   const connection = connector.connections.get(TENANT_A.databaseName);
   assert.equal(first.User, second.User);
   assert.equal(first.User, third.User);
-  assert.equal(connection.modelCalls.length, 4);
-  assert.equal(connection.initCalls, 4);
+  assert.equal(connection.modelCalls.length, 5);
+  assert.equal(connection.initCalls, 5);
   assert.equal(connector.calls.length, 1); // one connection opened
 });
 
@@ -117,7 +131,8 @@ test('a failed index build is reported, not remembered, and retried next time', 
     models.User &&
     models.Role &&
     models.Attendance &&
-    models.ProgressItem
+    models.ProgressItem &&
+    models.Invitation
   );
 });
 
