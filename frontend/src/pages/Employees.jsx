@@ -4,9 +4,11 @@ import Card from '../components/ui/Card.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import Alert from '../components/ui/Alert.jsx';
 import EmployeeList from '../components/employees/EmployeeList.jsx';
+import EmployeeSummary from '../components/employees/EmployeeSummary.jsx';
 import InviteEmployeeModal from '../components/employees/InviteEmployeeModal.jsx';
 import useAuth from '../hooks/useAuth.js';
 import { employeesService } from '../services/employeesService.js';
+import { formatDateTime } from '../utils/formatDate.js';
 import { normalizeEmployees } from '../utils/normalizeEmployees.js';
 
 const initialForm = { name: '', email: '', password: '', roleId: '' };
@@ -122,8 +124,12 @@ function Employees() {
       token
     );
 
+    const expires = formatDateTime(result.invitation.expiresAt);
+
     setSuccess(
-      `Invitation created for ${result.invitation.email}.`
+      `Invitation created for ${result.invitation.email}.${
+        expires ? ` It expires on ${expires}.` : ''
+      }`
     );
 
     await refreshEmployees();
@@ -193,6 +199,8 @@ function Employees() {
       )}
       {error && <Alert tone="error">{error}</Alert>}
       {success && <Alert tone="success">{success}</Alert>}
+
+      {!loadError && <EmployeeSummary employees={displayEmployees} loading={loading} />}
 
       {showForm && canCreate && (
         <Card style={{ marginBottom: 20 }}>
