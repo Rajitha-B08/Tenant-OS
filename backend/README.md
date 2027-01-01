@@ -114,3 +114,7 @@ Phase 2 begins with `docs/auth-design.md` (ownership gate and token/membership c
 ## Auth integration tests
 
 `tests/auth.integration.test.js` verifies Bearer JWT rejection (missing, expired, tampered), cross-tenant token replay protection (`403`), per-tenant role isolation, and suspended-tenant enforcement.
+
+## Rate limiting
+
+`src/middleware/rateLimit.middleware.js` provides a tenant-scoped fixed-window rate limiter returning `429` with `Retry-After` and `X-RateLimit-*` headers.
