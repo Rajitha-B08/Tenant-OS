@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRateLimiter } from "../src/middleware/rateLimit.middleware.js";
+import {
+  createRateLimiter,
+  invitationRateLimiter,
+} from "../src/middleware/rateLimit.middleware.js";
 
 const makeRes = () => {
   const headers = new Map();
@@ -36,7 +39,6 @@ test("enforces per-tenant rate limits and returns 429 with Retry-After", () => {
     nextCount += 1;
   };
 
-  // Tenant A: 2 allowed, 3rd blocked
   const res1 = makeRes();
   limiter(reqA, res1, next);
   assert.equal(nextCount, 1);
@@ -54,11 +56,33 @@ test("enforces per-tenant rate limits and returns 429 with Retry-After", () => {
   assert.equal(res3.state.body.error.code, "RATE_LIMIT_EXCEEDED");
   assert.ok(res3.state.headers.get("retry-after"));
 
-  // Tenant B has its own bucket
   const resB = makeRes();
   limiter(reqB, resB, next);
   assert.equal(nextCount, 3);
   assert.equal(resB.state.statusCode, 200);
 
   limiter.reset();
+});
+
+test("invitationRateLimiter returns TOO_MANY_REQUESTS after maxRequests", () => {
+  invitationRateLimiter.reset();
+  const req = { id: "inv1", ip: "10.0.0.2", tenant: { tenantId: "tn_ccc" } };
+  let calls = 0;
+  const next = () => {
+    calls += 1;
+  };
+
+  for (let i = 0; i < 20; i += 1) {
+    const res = makeRes();
+    invitationRateLimiter(req, res, next);
+    assert.equal(res.state.statusCode, 200);
+  }
+
+  const blocked = makeRes();
+  invitationRateLimiter(req, blocked, next);
+  assert.equal(calls, 20);
+  assert.equal(blocked.state.statusCode, 429);
+  assert.equal(blocked.state.body.error.code, "TOO_MANY_REQUESTS");
+
+  invitationRateLimiter.reset();
 });

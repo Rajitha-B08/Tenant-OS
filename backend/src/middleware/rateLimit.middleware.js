@@ -70,3 +70,17 @@ export const createRateLimiter = ({
 
   return middleware;
 };
+
+export const tenantApiRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 120,
+  keyPrefix: "tenant-api",
+});
+
+export const invitationRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 20,
+  keyPrefix: "tenant-invite",
+  code: "TOO_MANY_REQUESTS",
+  message: "Invitation rate limit reached. Please try again later.",
+});
