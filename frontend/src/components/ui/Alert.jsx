@@ -19,6 +19,10 @@ const tones = {
 };
 
 const Box = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
   padding: 12px 16px;
   border: 1px solid;
   border-radius: 8px;
@@ -26,10 +30,34 @@ const Box = styled.div`
   ${({ $tone }) => tones[$tone]}
 `;
 
-function Alert({ tone = "info", children }) {
+const Content = styled.div`
+  flex: 1;
+`;
+
+const CloseButton = styled.button`
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.7;
+
+  &:hover {
+    opacity: 1;
+  }
+`;
+
+// onClose is optional. When it is given, the alert shows a close button.
+function Alert({ tone = "info", children, onClose }) {
   return (
     <Box $tone={tone} role={tone === "error" ? "alert" : "status"}>
-      {children}
+      <Content>{children}</Content>
+      {onClose && (
+        <CloseButton type="button" aria-label="Dismiss" onClick={onClose}>
+          &times;
+        </CloseButton>
+      )}
     </Box>
   );
 }
