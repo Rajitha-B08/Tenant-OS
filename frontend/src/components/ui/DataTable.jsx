@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import EmptyState from "./EmptyState.jsx";
 import LoadingState from "./LoadingState.jsx";
 
@@ -36,9 +36,22 @@ const Row = styled.tr`
   &:hover td {
     background: #f9fafb;
   }
+
+  ${({ $highlight }) =>
+    $highlight &&
+    css`
+      td {
+        background: color-mix(in srgb, var(--color-primary) 12%, #ffffff);
+      }
+
+      &:hover td {
+        background: color-mix(in srgb, var(--color-primary) 16%, #ffffff);
+      }
+    `}
 `;
 
 // columns: [{ key, header, render? }]  rows: array of objects
+// highlightRow(row) is optional: rows for which it returns true get a soft brand background
 function DataTable({
   columns,
   rows,
@@ -48,6 +61,7 @@ function DataTable({
   emptyTitle = "Nothing here yet",
   emptyDescription,
   emptyAction,
+  highlightRow,
 }) {
   if (loading) {
     return <LoadingState message={loadingMessage} />;
@@ -69,7 +83,7 @@ function DataTable({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <Row key={row[rowKey]}>
+            <Row key={row[rowKey]} $highlight={highlightRow ? highlightRow(row) : false}>
               {columns.map((column) => (
                 <Td key={column.key}>
                   {column.render ? column.render(row) : row[column.key]}

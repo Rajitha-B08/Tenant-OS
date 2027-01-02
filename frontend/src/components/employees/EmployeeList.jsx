@@ -81,7 +81,8 @@ function matchesSearch(employee, text) {
     .some((value) => value.toLowerCase().includes(query));
 }
 
-function EmployeeList({ employees, loading, emptyAction }) {
+// highlightEmail is optional: the row with this email is highlighted (for example a new invitation)
+function EmployeeList({ employees, loading, emptyAction, highlightEmail }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
 
@@ -147,6 +148,7 @@ function EmployeeList({ employees, loading, emptyAction }) {
           hasEmployees ? "Try a different search or status filter." : "Add an employee to get started."
         }
         emptyAction={hasEmployees ? null : emptyAction}
+        highlightRow={(employee) => Boolean(highlightEmail) && employee.email === highlightEmail}
       />
     </div>
   );
