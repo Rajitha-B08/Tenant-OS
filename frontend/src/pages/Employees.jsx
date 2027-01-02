@@ -32,6 +32,7 @@ function Employees() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [total, setTotal] = useState(0);
   const [loadError, setLoadError] = useState('');
+  const [highlightEmail, setHighlightEmail] = useState('');
 
   // Loads employees and roles. It throws when the request fails, so the caller decides what to show.
   const loadEmployees = useCallback(async () => {
@@ -50,6 +51,18 @@ function Employees() {
 
     return availableRoles;
   }, [token]);
+
+  // A success message hides itself after a few seconds, together with the row highlight
+  useEffect(() => {
+    if (!success) return undefined;
+
+    const timer = setTimeout(() => {
+      setSuccess('');
+      setHighlightEmail('');
+    }, 8000);
+
+    return () => clearTimeout(timer);
+  }, [success]);
 
   // Initial employee and role loading
   useEffect(() => {
@@ -131,6 +144,7 @@ function Employees() {
         expires ? ` It expires on ${expires}.` : ''
       }`
     );
+    setHighlightEmail(result.invitation.email);
 
     await refreshEmployees();
   }
@@ -146,6 +160,7 @@ function Employees() {
       const result = await employeesService.create(form, token);
 
       setSuccess(`${result.employee.name} was added successfully.`);
+      setHighlightEmail(result.employee.email);
 
       setForm({
         ...initialForm,
@@ -197,8 +212,22 @@ function Employees() {
           </Button>
         </Alert>
       )}
-      {error && <Alert tone="error">{error}</Alert>}
-      {success && <Alert tone="success">{success}</Alert>}
+      {error && (
+        <Alert tone="error" onClose={() => setError('')}>
+          {error}
+        </Alert>
+      )}
+      {success && (
+        <Alert
+          tone="success"
+          onClose={() => {
+            setSuccess('');
+            setHighlightEmail('');
+          }}
+        >
+          {success}
+        </Alert>
+      )}
 
       {!loadError && <EmployeeSummary employees={displayEmployees} loading={loading} />}
 
@@ -316,6 +345,7 @@ function Employees() {
         <EmployeeList
           employees={displayEmployees}
           loading={loading}
+          highlightEmail={highlightEmail}
           emptyAction={
             canCreate ? <Button onClick={() => setShowForm(true)}>Add employee</Button> : null
           }
