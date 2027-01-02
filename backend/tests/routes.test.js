@@ -24,10 +24,23 @@ const userWith = (...permissions) => ({ id: 'u1', tenantId: 'tn_aaaaaaaaaaaaaaaa
 
 console.warn = () => {};
 
-test('auth routes: register, login and me, with the right handlers in the right order', () => {
-  assert.deepEqual(handlerNames(routeOf(authRouter, 'post', '/register')), ['requireSelfRegistration', 'validateRegister', 'register']);
-  assert.deepEqual(handlerNames(routeOf(authRouter, 'post', '/login')), ['validateLogin', 'login']);
-  assert.deepEqual(handlerNames(routeOf(authRouter, 'get', '/me')), ['authenticate', 'me']);
+test('auth routes apply rate limiting before their existing handlers', () => {
+  const register = routeOf(authRouter, 'post', '/register');
+  assert.equal(register.stack.length, 4);
+  assert.deepEqual(
+    handlerNames(register).slice(-3),
+    ['requireSelfRegistration', 'validateRegister', 'register']
+  );
+
+  const login = routeOf(authRouter, 'post', '/login');
+  assert.equal(login.stack.length, 3);
+  assert.deepEqual(
+    handlerNames(login).slice(-2),
+    ['validateLogin', 'login']
+  );
+
+  const me = routeOf(authRouter, 'get', '/me');
+  assert.deepEqual(handlerNames(me), ['authenticate', 'me']);
 });
 
 test('GET /roles authenticates first and needs roles:read', () => {
@@ -82,9 +95,10 @@ test('the employee routes keep their guards: list needs users:read and invitatio
 
 test('the bootstrap route is guarded by the platform key, and only the right key gets through', () => {
   const route = routeOf(authRouter, 'post', '/bootstrap-admin');
-  assert.deepEqual(handlerNames(route), ['requirePlatformKey', 'validateRegister', 'bootstrapAdmin']);
+  assert.equal(route.stack.length, 4);
+  assert.deepEqual(handlerNames(route).slice(-3),['requirePlatformKey', 'validateRegister', 'bootstrapAdmin']);
 
-  const guard = route.stack[0].handle;
+  const guard = route.stack[1].handle;
   const attempt = (key) => {
     let outcome = 'not called';
     const req = { get: (name) => (name.toLowerCase() === 'x-platform-key' ? key : undefined) };
